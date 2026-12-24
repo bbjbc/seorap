@@ -37,7 +37,7 @@ Things you only need for a while never have a place to go. So they end up as Sla
 - `Ctrl+Alt+V` from any app saves the clipboard (image, text, link or file). The window stays hidden; a small toast confirms it
 - On the board, click a card to copy it, drag it into another app to drop it as a file
 - A notepad with no save button. Stop typing and it is saved; `Ctrl+K` searches note bodies and opens the match, `Ctrl+F` finds inside the open note, and the list can be reordered by dragging
-- A calendar and a weekly planner: events (including multi-day ones) and to-dos with alerts in the corner of the screen, linked to notes or board cards. It does not sync with other calendars
+- A calendar and a weekly planner: events (including multi-day ones) and to-dos with alerts in the corner of the screen, linked to notes or board cards. South Korean holidays can be shown too (Settings). It does not sync with other calendars
 - A master-password vault: scrypt + AES-256-GCM, auto-lock, copied passwords cleared from the clipboard after 30 seconds
 - Duplicates are caught by hash, deletes can be undone for six seconds, old items can be cleaned up automatically
 - English and Korean UI (Settings > General). When a new version is out, a single quiet button appears in the rail

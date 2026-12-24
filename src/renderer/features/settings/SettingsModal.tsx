@@ -9,6 +9,7 @@ import { useUiStore } from '../../stores/ui';
 import { closeSettings } from './actions';
 import { AboutSection } from './sections/AboutSection';
 import { BoardSection } from './sections/BoardSection';
+import { CalendarSection } from './sections/CalendarSection';
 import { CollectSection } from './sections/CollectSection';
 import { GeneralSection } from './sections/GeneralSection';
 import { NotesSection } from './sections/NotesSection';
@@ -56,6 +57,7 @@ export const SettingsModal = () => {
           <CollectSection settings={settings} />
           <BoardSection settings={settings} />
           <NotesSection settings={settings} />
+          <CalendarSection />
           <VaultSection settings={settings} />
           <StorageSection
             settings={settings}

@@ -10,6 +10,7 @@ import {
   weekDays,
   weekSegments,
 } from '../plan/layout';
+import { useDayLabels } from '../plan/useDayLabels';
 import { Chip } from './Chip';
 
 // calendar.css 의 .mo-week 행 높이와 같아야 한다.
@@ -78,6 +79,7 @@ const MonthWeek = ({
     weekSegments(monday, events, tasks),
     rows,
   );
+  const labelOf = useDayLabels();
   const showWeek = (d: string): void => {
     const s = usePlannerStore.getState();
     s.setCalendarDay(d);
@@ -87,10 +89,12 @@ const MonthWeek = ({
   return (
     <div className="mo-week">
       {weekDays(monday).map((d, i) => {
+        const label = labelOf(d);
         const cls = [
           'mo-day',
           d.startsWith(month) ? '' : 'out',
           d === today ? 'today' : '',
+          label?.holiday || i === 6 ? 'off' : i === 5 ? 'sat' : '',
         ];
         return (
           <div
@@ -98,9 +102,13 @@ const MonthWeek = ({
             className={cls.filter(Boolean).join(' ')}
             style={{ gridColumn: i + 1 }}
             data-day={d}
+            title={label?.title}
             onClick={() => openNew('event', { day: d })}
           >
             <span>{Number(d.slice(8))}</span>
+            {label && (
+              <em className={label.holiday ? 'off' : ''}>{label.text}</em>
+            )}
           </div>
         );
       })}

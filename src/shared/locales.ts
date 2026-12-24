@@ -250,6 +250,12 @@ const SEORAP_KO = {
   'settings.card_click': '카드 클릭 시',
   'settings.click_copy': '복사',
   'settings.click_detail': '자세히 보기',
+  'settings.calendar': '캘린더 · 플래너',
+  'settings.holidays': '공휴일 표시',
+  'settings.holidays_hint':
+    '한국 공휴일과 대체공휴일. 갑자기 정해지는 임시공휴일은 앱을 업데이트해야 보여요.',
+  'settings.observances': '기념일과 절기 표시',
+  'settings.observances_hint': '어버이날, 단오, 초복, 동지 등',
   'settings.notes': '메모',
   'settings.mono': '고정폭 글꼴',
   'settings.mono_hint': '코드나 표를 자주 붙인다면 켜 두세요.',
@@ -687,6 +693,13 @@ const SEORAP_EN: Record<LocaleKey, string> = {
   'settings.card_click': 'Clicking a card',
   'settings.click_copy': 'Copies',
   'settings.click_detail': 'Opens details',
+  'settings.calendar': 'Calendar and planner',
+  'settings.holidays': 'Show holidays',
+  'settings.holidays_hint':
+    'South Korean public and substitute holidays. One-off holidays announced later need an app update.',
+  'settings.observances': 'Show observances and solar terms',
+  'settings.observances_hint':
+    "Korean ones such as Parents' Day, Dano and the solstices",
   'settings.notes': 'Notes',
   'settings.mono': 'Monospace font',
   'settings.mono_hint': 'Handy if you paste code or tables often.',

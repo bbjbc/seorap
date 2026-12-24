@@ -175,6 +175,30 @@ export default async function run({
       await js(`scrap.planner.remove('task', '${t.id}')`);
   });
 
+  await check('holidays are marked, and can be turned off', async () => {
+    const day = `${today.slice(0, 4)}-12-25`;
+    await js(`__seorap.setMode('calendar')`);
+    // 이번 달이 언제든 12월까지 넘겨서 본다.
+    for (let m = Number(today.slice(5, 7)); m < 12; m++)
+      await click('#calNext');
+    await waitFor('christmas', () =>
+      js(
+        `document.querySelector('.mo-day.off[data-day="${day}"] em')?.textContent === '성탄절'`,
+      ),
+    );
+    await js('__seorap.openSettings()');
+    await waitFor('settings', () => has('#optHolidays'));
+    await js(`document.getElementById('optHolidays').scrollIntoView()`);
+    await shot('settings');
+    await click('#optHolidays');
+    await waitFor(
+      'unmarked',
+      async () => !(await has(`.mo-day.off[data-day="${day}"]`)),
+    );
+    await click('#optHolidays');
+    await js('__seorap.resetUi()');
+  });
+
   await check('planner: add, check off, drag, overdue', async () => {
     await js(
       `scrap.planner.saveTask({ title: '여권 사진', day: '${addDays(today, -9)}' })`,

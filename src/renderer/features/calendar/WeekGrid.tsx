@@ -6,6 +6,7 @@ import { useLang, useT } from '../../lib/i18n';
 import { usePlannerStore } from '../../stores/planner';
 import { openEvent, openNew } from '../plan/actions';
 import { dayBlocks, weekDays, weekSegments } from '../plan/layout';
+import { useDayLabels } from '../plan/useDayLabels';
 import { Chip } from './Chip';
 
 const HOUR_PX = 44;
@@ -21,6 +22,7 @@ export const WeekGrid = ({ monday, now }: { monday: string; now: number }) => {
   const events = usePlannerStore((s) => s.events);
   const tasks = usePlannerStore((s) => s.tasks);
   const ref = useRef<HTMLDivElement | null>(null);
+  const labelOf = useDayLabels();
   const days = weekDays(monday);
   const date = new Date(now);
   const today = dayOf(date);
@@ -46,10 +48,16 @@ export const WeekGrid = ({ monday, now }: { monday: string; now: number }) => {
         <div className="wk-row wk-head">
           <span />
           {days.map((d) => {
+            const label = labelOf(d);
             return (
-              <div key={d} className={d === today ? 'today' : ''}>
+              <div
+                key={d}
+                className={`${d === today ? 'today' : ''}${label?.holiday ? ' off' : ''}`}
+                title={label?.title}
+              >
                 {weekdayName(d, lang)}
                 <b>{Number(d.slice(8))}</b>
+                {label && <em>{label.text}</em>}
               </div>
             );
           })}

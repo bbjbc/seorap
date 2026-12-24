@@ -7,6 +7,7 @@ import { useLang, useT } from '../../lib/i18n';
 import { usePlannerStore } from '../../stores/planner';
 import { useMode } from '../../stores/ui';
 import { overdueTasks, weekDays } from '../plan/layout';
+import { useDayLabels } from '../plan/useDayLabels';
 import { TaskCard } from './TaskCard';
 import { TaskList } from './TaskList';
 
@@ -30,6 +31,7 @@ const Planner = () => {
   const setDay = usePlannerStore((s) => s.setPlannerDay);
   const today = dayOf(new Date(useNow(30_000)));
   const day = usePlannerStore((s) => s.plannerDay) ?? today;
+  const labelOf = useDayLabels();
   const monday = mondayOf(day);
   const days = weekDays(monday);
   const undated = tasks.filter((x) => x.day === null);
@@ -94,6 +96,7 @@ const Planner = () => {
         <div className="pl-days">
           {days.map((d) => {
             const list = week.filter((x) => x.day === d);
+            const label = labelOf(d);
             const done = list.filter((x) => x.done).length;
             return (
               <section
@@ -101,10 +104,16 @@ const Planner = () => {
                 ref={d === today ? reveal : undefined}
                 className={`pl-day${d === today ? ' today' : ''}`}
               >
-                <header>
+                <header
+                  className={label?.holiday ? 'off' : ''}
+                  title={label?.title}
+                >
                   {weekdayName(d, lang)}
                   {d === today && ` · ${t('common.today')}`}
-                  <b>{Number(d.slice(8))}</b>
+                  <b>
+                    {Number(d.slice(8))}
+                    {label && <em>{label.text}</em>}
+                  </b>
                   <div className="pl-progress">
                     <i
                       style={{

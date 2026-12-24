@@ -132,6 +132,8 @@ declare namespace Seorap {
       genLength: number;
       genSymbols: boolean;
     };
+    /** 한국 공휴일과 기념일·절기 표시. null 은 아직 고르지 않은 상태로, 한국어 UI 에서만 보인다. */
+    calendar: { holidays: boolean | null; observances: boolean | null };
     cleanup: { enabled: boolean; days: number };
     /** 새 버전 자동 확인 (GitHub Releases 조회, 6시간마다). 끄면 설정에서 수동 확인만. */
     updates: { check: boolean; lastCheckedAt: number };

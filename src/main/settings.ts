@@ -32,6 +32,7 @@ export const DEFAULTS: Seorap.Settings = {
     genLength: 20,
     genSymbols: true,
   },
+  calendar: { holidays: null, observances: null },
   cleanup: { enabled: false, days: 30 },
   updates: { check: true, lastCheckedAt: 0 },
   installedAt: null,
