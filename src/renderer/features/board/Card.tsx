@@ -11,6 +11,8 @@ import { openAny, softDelete, togglePin } from '../items/actions';
 import { copyCard, rangeSelectTo } from './actions';
 
 const COPIED_MS = 900;
+/** 카드에 보이는 건 몇 줄뿐이다. 긴 글을 다 넣으면 잘려서 안 보여도 전부 배치하느라 스크롤이 무거워진다. */
+const PREVIEW_CHARS = 600;
 
 interface Props {
   item: Item;
@@ -158,8 +160,16 @@ const CardBody = ({ item: it }: { item: Item }) => {
       const first = firstLineOf(txt);
       return (
         <div className="card-text">
-          <div className="t-title">{first || t('board.empty_note')}</div>
-          <div className="t-body">{txt.slice(first.length).trim()}</div>
+          <div className="t-title">
+            {first.slice(0, PREVIEW_CHARS) || t('board.empty_note')}
+          </div>
+          <div className="t-body">
+            {txt
+              .slice(first.length)
+              .trimStart()
+              .slice(0, PREVIEW_CHARS)
+              .trimEnd()}
+          </div>
         </div>
       );
     }

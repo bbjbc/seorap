@@ -79,7 +79,7 @@
 .card:hover .card-actions { opacity: 1; }
 .card-actions button {
   width: 26px; height: 26px; border-radius: 7px; border: 0;
-  background: rgba(17,17,20,.82); color: var(--text-2); backdrop-filter: blur(6px);
+  background: rgba(17,17,20,.88); color: var(--text-2);
   display: inline-flex; align-items: center; justify-content: center;
 }
 .card-actions button svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
