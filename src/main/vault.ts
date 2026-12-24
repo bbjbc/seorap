@@ -196,6 +196,8 @@ export function generatePassword(len = 20, symbols = true): string {
 export class Vault {
   private key: Buffer | null = null;
   private data: VaultFile | null;
+  /** 파일은 있는데 읽지 못했다. 이때 새 금고를 만들면 원래 것을 덮어쓴다. */
+  private unreadable: string | null = null;
   private failedAttempts = 0;
   private nextAllowedAt = 0;
   private readonly listeners = new Set<(reason: string) => void>();
@@ -206,15 +208,22 @@ export class Vault {
 
   // ---------- 파일 ----------
   private load(): VaultFile | null {
+    this.unreadable = null;
+    let raw: string;
     try {
-      const parsed = parseVaultFile(
-        JSON.parse(fs.readFileSync(this.file, 'utf8')),
-      );
-      if (parsed) return parsed;
-      this.backupCorrupt();
+      raw = fs.readFileSync(this.file, 'utf8');
     } catch (err) {
-      if (!(isRecord(err) && err['code'] === 'ENOENT')) this.backupCorrupt();
+      if (!(isRecord(err) && err['code'] === 'ENOENT'))
+        this.unreadable = err instanceof Error ? err.message : String(err);
+      return null;
     }
+    try {
+      const parsed = parseVaultFile(JSON.parse(raw));
+      if (parsed) return parsed;
+    } catch {
+      /* 아래에서 백업 */
+    }
+    this.backupCorrupt();
     return null;
   }
 
@@ -326,6 +335,7 @@ export class Vault {
   // ---------- 생성 / 열기 / 잠금 ----------
   setup(password: string): Seorap.VaultStatus {
     if (this.exists) throw new VaultError(t('vault.err_exists'));
+    if (this.unreadable) throw new VaultError(this.unreadable);
     const strength = checkStrength(password);
     if (!strength.ok)
       throw new VaultError(strength.reason ?? t('vault.err_weak'));

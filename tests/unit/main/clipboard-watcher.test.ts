@@ -1,12 +1,9 @@
 // 클립보드 감시기. electron.clipboard 를 흉내 내고 가짜 타이머로 tick 을 돌린다.
-// 여기서 고정하는 동작: 변경 감지, 앱 자신의 쓰기 무시, 그리고 무시 창이 사용자 복사를 삼키는 방식.
+// 여기서 고정하는 동작: 변경 감지, 앱 자신이 쓴 것은 건너뛰되 바로 뒤의 사용자 복사는 놓치지 않는 것.
 
 import { type ClipboardItem, clipboard } from 'electron';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  ClipboardWatcher,
-  SELF_WRITE_IGNORE_MS,
-} from '../../../src/main/clipboard';
+import { ClipboardWatcher } from '../../../src/main/clipboard';
 
 vi.mock('electron', () => ({
   clipboard: {
@@ -84,47 +81,60 @@ describe('ClipboardWatcher', () => {
     w.stop();
   });
 
-  it("does not collect the app's own write after ignore()", async () => {
+  const own = (w: ClipboardWatcher, text: string): Promise<void> =>
+    w.own(() => {
+      setClipboard(text);
+      return Promise.resolve();
+    });
+
+  it("never collects the app's own write", async () => {
     const onChange = vi.fn();
     const w = new ClipboardWatcher(onChange, INTERVAL);
     await w.start();
-    w.ignore();
-    setClipboard('secret the app just copied');
-    await tick(5); // 무시 창을 훌쩍 지나서도
+    await own(w, 'secret the app just copied');
+    await tick(5);
     expect(onChange).not.toHaveBeenCalled();
     w.stop();
   });
 
-  it('collects a user copy made after the ignore window has passed', async () => {
+  // 예전에는 2.5초 동안 무시해서, 비밀번호를 붙여넣고 바로 다른 것을 복사하면 놓쳤다.
+  it('collects what the user copies right after the app wrote', async () => {
     const onChange = vi.fn();
     const w = new ClipboardWatcher(onChange, INTERVAL);
     await w.start();
-    w.ignore();
-    setClipboard('own write');
-    await tick(4); // 3.2초 경과, 창 종료
-    setClipboard('user copied this');
+    await own(w, 'own write');
+    setClipboard('user copied this at once');
     await tick();
     expect(onChange).toHaveBeenCalledTimes(1);
     w.stop();
   });
 
-  it('keeps the default ignore window short — one poll plus margin, not the clipboard-clear time', () => {
-    expect(SELF_WRITE_IGNORE_MS).toBeGreaterThan(INTERVAL);
-    expect(SELF_WRITE_IGNORE_MS).toBeLessThan(5000);
-  });
-
-  it('swallows a user copy made inside the ignore window — and never collects it later', async () => {
-    // 무시 창 안의 변경은 건너뛰면서 기준점으로 삼기 때문에, 창이 끝난 뒤 다시 봐도
-    // "변한 게 없다"가 된다. 그래서 창은 SELF_WRITE_IGNORE_MS 만큼만 짧아야 한다.
+  it('drops a poll that was already reading when the app wrote', async () => {
     const onChange = vi.fn();
     const w = new ClipboardWatcher(onChange, INTERVAL);
     await w.start();
-    w.ignore();
-    setClipboard('own write');
-    await tick(); // 0.8초: 기준점 재설정
-    setClipboard('user copied this at 1.6s');
-    await tick(); // 1.6초: 창 안 → 건너뜀
-    await tick(10); // 창이 끝나고도 한참
+    let release: (v: ClipboardItem[]) => void = () => undefined;
+    vi.mocked(clipboard.read).mockImplementationOnce(
+      () =>
+        new Promise((r) => {
+          release = r;
+        }),
+    );
+    await tick(); // 읽는 중에 멈춰 있다
+    await own(w, 'own write');
+    release(await clipboard.read()); // 이제야 앱이 쓴 내용을 읽었다
+    await tick(3);
+    expect(onChange).not.toHaveBeenCalled();
+    w.stop();
+  });
+
+  it('starts over from the current content when it cannot read its own write', async () => {
+    const onChange = vi.fn();
+    const w = new ClipboardWatcher(onChange, INTERVAL);
+    await w.start();
+    vi.mocked(clipboard.read).mockRejectedValueOnce(new Error('locked'));
+    await own(w, 'own write');
+    await tick(3);
     expect(onChange).not.toHaveBeenCalled();
     w.stop();
   });

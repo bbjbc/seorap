@@ -22,6 +22,7 @@ export function resolveScrapPath(dir: string, rawUrl: string): string | null {
   // 상위로 올라가는 경로, 다른 드라이브, 폴더 자기 자신은 모두 거른다.
   if (!abs.startsWith(root + path.sep)) return null;
   // 금고는 암호화돼 있지만 창을 통해 내보낼 이유가 없다.
-  if (path.basename(abs) === 'vault.json') return null;
+  // Windows 는 대소문자를 가리지 않으므로 VAULT.JSON 도 같은 파일이다.
+  if (path.basename(abs).toLowerCase() === 'vault.json') return null;
   return abs;
 }

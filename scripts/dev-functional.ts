@@ -250,6 +250,57 @@ export default async function run({
     assert(it.note === true);
   });
 
+  await check('an image inside a note can be copied back out', async () => {
+    const image = store.items.find((i) => i.type === 'image');
+    assert(image?.file, 'image item exists');
+    const openId = String(await js('__seorap.noteId()'));
+    const before = store.readFullText(store.get(openId));
+    await js(`__seorap.setNoteMd(true)`);
+    await js(
+      `__seorap.typeIntoEditor(${JSON.stringify(`그림\n\n![](scrap://${image.file})\n`)})`,
+    );
+    const at = (await waitFor('image drawn', () =>
+      js(`(() => {
+        const i = document.querySelector('#mdEditor img');
+        if (!i || !i.naturalWidth) return null;
+        const r = i.getBoundingClientRect();
+        return { x: Math.round(r.x + 40), y: Math.round(r.y + 40) };
+      })()`),
+    )) as { x: number; y: number };
+    const click = (x: number, y: number): void => {
+      win.webContents.sendInputEvent({ type: 'mouseMove', x, y });
+      for (const type of ['mouseDown', 'mouseUp'] as const)
+        win.webContents.sendInputEvent({
+          type,
+          x,
+          y,
+          button: 'left',
+          clickCount: 1,
+        });
+    };
+    await clipboard.writeText('복사 전');
+    // 글을 먼저 눌러 편집을 시작한 뒤 그림을 고른다.
+    click(at.x, at.y - 55);
+    await waitFor('editing', () =>
+      js("document.activeElement.id === 'mdEditor'"),
+    );
+    click(at.x, at.y);
+    await waitFor('image selected', () =>
+      js("!!document.querySelector('#mdEditor img.ProseMirror-selectednode')"),
+    );
+    win.webContents.copy(); // Ctrl+C 와 같은 copy 이벤트를 낸다
+    const size = await waitFor('image on the clipboard', async () => {
+      const img = await readImage();
+      return img.isEmpty() ? null : img.getSize();
+    });
+    assert.deepStrictEqual(size, { width: image.width, height: image.height });
+    await js(`__seorap.typeIntoEditor(${JSON.stringify(before)})`);
+    await waitFor(
+      'note restored',
+      () => store.readFullText(store.get(openId)) === before,
+    );
+  });
+
   await check('notes never show up on the board', async () => {
     const id = await js('__seorap.noteId()');
     assert(typeof id === 'string');

@@ -200,7 +200,9 @@ export class Store {
     let raw: string;
     try {
       raw = fs.readFileSync(this.indexPath, 'utf8');
-    } catch {
+    } catch (err) {
+      // 파일이 있는데 못 읽은 것(잠김, 권한)을 첫 실행으로 보면 다음 저장 때 목록을 통째로 날린다.
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
       return []; // 첫 실행
     }
     try {
@@ -625,6 +627,9 @@ export class Store {
     }
     const oldDir = this.dir;
     this.setDir(newDir);
-    await fsp.rm(oldDir, { recursive: true, force: true });
+    // 서랍이 만든 것만 지운다. 사용자가 고른 폴더라 다른 파일이 같이 있을 수 있다.
+    for (const name of ['items', 'thumbs', 'index.json', 'vault.json'])
+      await fsp.rm(path.join(oldDir, name), { recursive: true, force: true });
+    await fsp.rmdir(oldDir).catch(() => undefined); // 비었을 때만 지워진다
   }
 }

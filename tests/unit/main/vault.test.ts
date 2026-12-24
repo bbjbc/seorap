@@ -83,6 +83,12 @@ describe('Vault', () => {
     expect(() => vault.list()).toThrow(VaultError);
   });
 
+  it('refuses to set up over a vault file it could not read', () => {
+    const file = path.join(dir, 'locked.json');
+    fs.mkdirSync(file); // 읽기가 ENOENT 가 아닌 오류로 실패한다
+    expect(() => new Vault(file).setup(MASTER)).toThrow(VaultError);
+  });
+
   it('refuses a weak master password at setup', () => {
     expect(() => vault.setup('short')).toThrow(VaultError);
     expect(vault.exists).toBe(false);

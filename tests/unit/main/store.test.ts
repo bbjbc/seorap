@@ -400,6 +400,13 @@ describe('index file', () => {
     expect(new Store(dir).list()).toHaveLength(0);
   });
 
+  it('refuses to open when the index exists but cannot be read, instead of starting empty', () => {
+    const locked = path.join(dir, 'locked');
+    // 폴더를 그 이름으로 두면 읽기가 ENOENT 가 아닌 오류로 실패한다.
+    fs.mkdirSync(path.join(locked, 'index.json'), { recursive: true });
+    expect(() => new Store(locked)).toThrow();
+  });
+
   it('drops entries that are missing an id or type instead of trusting the file', () => {
     fs.writeFileSync(
       path.join(dir, 'index.json'),
@@ -436,6 +443,15 @@ describe('moveTo', () => {
     await expect(store.moveTo(path.join(dir, 'inner'))).rejects.toThrow(
       /현재 폴더 안쪽/,
     );
+  });
+
+  it('leaves files that are not its own in the old folder', async () => {
+    const from = path.join(dir, 'from');
+    const s = new Store(from);
+    await s.addText('mine');
+    fs.writeFileSync(path.join(from, 'thesis.docx'), 'not ours');
+    await s.moveTo(path.join(dir, 'to'));
+    expect(fs.readdirSync(from)).toEqual(['thesis.docx']);
   });
 
   it('carries the items across and leaves the old folder behind', async () => {

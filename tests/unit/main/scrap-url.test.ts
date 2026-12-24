@@ -46,6 +46,7 @@ describe('resolveScrapPath', () => {
   it('refuses the vault, wherever it sits', () => {
     expect(resolve('scrap://vault.json')).toBeNull();
     expect(resolve('scrap://items/vault.json')).toBeNull();
+    expect(resolve('scrap://items/..%2FVAULT.JSON')).toBeNull();
   });
 
   it('refuses the data folder itself rather than returning a directory', () => {

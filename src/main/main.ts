@@ -116,7 +116,17 @@ void app.whenReady().then(() => {
     process.env['SEORAP_DATA_DIR'] ??
     settings.data.dataDir ??
     path.join(app.getPath('userData'), 'data');
-  store = new Store(dataDir);
+  try {
+    store = new Store(dataDir);
+  } catch (err) {
+    // 목록을 못 읽은 채로 계속하면 빈 서랍으로 덮어쓰게 된다.
+    dialog.showErrorBox(
+      t('app.name'),
+      t('main.open_failed', { dir: dataDir, e: errMsg(err) }),
+    );
+    app.exit(1);
+    return;
+  }
   store.onChange(broadcastChange);
   vault = new Vault(path.join(store.dir, 'vault.json'));
   vault.onLock(onVaultLocked);
@@ -192,6 +202,9 @@ app.on('before-quit', () => {
   watcher.stop();
   globalShortcut.unregisterAll();
 });
+// 창이 닫히면서 화면이 마지막 메모와 미뤄 둔 삭제를 보내온다. before-quit 의 저장은 그보다 먼저라,
+// 여기서 한 번 더 저장하지 않으면 파일은 바뀌었는데 목록에는 옛 내용이 남는다.
+app.on('will-quit', () => store.flush());
 
 // ---------- 창 ----------
 function createWindow(): BrowserWindow {
@@ -622,7 +635,10 @@ async function copyItem(id: string): Promise<boolean> {
   const item = store.get(id);
   const fp = store.absPath(item);
   if (!item || !fp) return false;
-  watcher.ignore();
+  return watcher.own(() => writeItem(item, fp));
+}
+
+async function writeItem(item: Seorap.Item, fp: string): Promise<boolean> {
   try {
     if (item.type === 'text' || item.type === 'link') {
       await cb.writeText(store.readFullText(item));
@@ -692,10 +708,7 @@ async function copySecret(
     field === 'password' ? (vault.getSecret(id) ?? '') : entry.username;
   if (!value) return false;
   const sec = Math.max(5, settings.data.vault.clipboardClearSeconds || 30);
-  // 무시 창은 짧게. 비밀번호 자체는 첫 tick 에서 기준점이 되어 이후에도 수집되지 않으니,
-  // 지우기까지 남은 시간(sec)만큼 길게 둘 이유가 없고, 그러면 사용자의 다른 복사를 삼킨다.
-  watcher.ignore();
-  await cb.writeText(value);
+  await watcher.own(() => cb.writeText(value));
   if (clipboardClearTimer) clearTimeout(clipboardClearTimer);
   clipboardClearTimer = setTimeout(() => {
     void (async () => {
@@ -756,7 +769,8 @@ async function runCleanup(force = false, days?: number): Promise<number> {
 }
 
 // ---------- 컨텍스트 메뉴 ----------
-function showContextMenu(ids: string[]): void {
+/** inNote 는 메모 본문 속 그림. 여기서 지우면 메모에 깨진 그림이 남으므로 복사와 열기만 둔다. */
+function showContextMenu(ids: string[], inNote = false): void {
   const items = ids
     .map((id) => store.get(id))
     .filter((i): i is Seorap.Item => i !== null);
@@ -773,7 +787,9 @@ function showContextMenu(ids: string[]): void {
           send('ui:flash', { text: t('flash.copied') }),
         ),
     });
-    if (one.type === 'text')
+    if (inNote) {
+      // 자세히 보기는 메모를 떠나게 하므로 뺀다.
+    } else if (one.type === 'text')
       tpl.push({
         label: one.note ? t('menu.open_in_notes') : t('menu.send_to_notes'),
         click: () => sendAction('openNote'),
@@ -791,6 +807,10 @@ function showContextMenu(ids: string[]): void {
         if (p) shell.showItemInFolder(p);
       },
     });
+    if (inNote) {
+      Menu.buildFromTemplate(tpl).popup({ window: win });
+      return;
+    }
     tpl.push({ type: 'separator' });
   }
   tpl.push({
@@ -925,7 +945,7 @@ handle('items:showInFolder', (id) => {
   const p = store.absPath(store.get(id));
   if (p) shell.showItemInFolder(p);
 });
-handle('items:contextMenu', (ids) => showContextMenu(ids));
+handle('items:contextMenu', (ids, inNote) => showContextMenu(ids, inNote));
 
 ipcMain.on('items:startDrag', (e, raw: unknown) => {
   const ids = Array.isArray(raw)
