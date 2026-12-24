@@ -17,8 +17,11 @@ import {
   shell,
   Tray,
 } from 'electron';
+import { dayOf, eventStart, isBar } from '../shared/plan';
 import * as cb from './clipboard';
-import { setLanguage, t } from './i18n';
+import { currentLanguage, setLanguage, t } from './i18n';
+import { Planner } from './planner';
+import { type Pending, Reminders } from './reminders';
 import { resolveScrapPath } from './scrap-url';
 import { Settings } from './settings';
 import { type ChangeEvent, Store } from './store';
@@ -39,6 +42,9 @@ export interface DebugContext {
   vault: Vault;
   showToast: (p: Seorap.ToastPayload) => void;
   toastWin: BrowserWindow;
+  planner: Planner;
+  reminders: Reminders;
+  reminderWin: () => BrowserWindow | null;
 }
 type DebugScript = (ctx: DebugContext) => Promise<void>;
 
@@ -49,10 +55,14 @@ if (userDataOverride) app.setPath('userData', userDataOverride);
 let settings: Settings;
 let store: Store;
 let vault: Vault;
+let planner: Planner;
+let reminders: Reminders;
 let watcher: cb.ClipboardWatcher;
 let tray: Tray | null = null;
 let win: BrowserWindow | null = null;
 let toastWin: BrowserWindow | null = null;
+let reminderWin: BrowserWindow | null = null;
+let reminderCards: Seorap.ReminderCard[] = [];
 let toastTimer: NodeJS.Timeout | null = null;
 let autoLockTimer: NodeJS.Timeout | null = null;
 let clipboardClearTimer: NodeJS.Timeout | null = null;
@@ -121,6 +131,7 @@ void app.whenReady().then(() => {
     path.join(app.getPath('userData'), 'data');
   try {
     store = new Store(dataDir);
+    planner = new Planner(path.join(store.dir, 'planner.json'));
   } catch (err) {
     // 목록을 못 읽은 채로 계속하면 빈 서랍으로 덮어쓰게 된다.
     dialog.showErrorBox(
@@ -146,6 +157,10 @@ void app.whenReady().then(() => {
 
   powerMonitor.on('lock-screen', () => lockSoon('screen-lock'));
   powerMonitor.on('suspend', () => vault.lock('suspend'));
+
+  reminders = new Reminders(planner, showReminders);
+  reminders.check();
+  powerMonitor.on('resume', reminders.check);
 
   void runCleanup();
   setInterval(() => void runCleanup(), 60 * 60 * 1000);
@@ -187,6 +202,9 @@ void app.whenReady().then(() => {
         vault,
         showToast,
         toastWin: toast,
+        planner,
+        reminders,
+        reminderWin: () => reminderWin,
       }).catch((err: unknown) => {
         console.error(err);
         app.exit(1);
@@ -212,6 +230,11 @@ app.on('before-quit', (e) => {
   }
   vault.lock('quit');
   store.flush();
+  try {
+    reminders.stop();
+  } catch (err) {
+    console.error('reminder save failed', err);
+  }
   watcher.stop();
   globalShortcut.unregisterAll();
 });
@@ -336,7 +359,7 @@ function showToast(payload: Seorap.ToastPayload): void {
   const [w, h] = t.getSize();
   t.setPosition(
     wa.x + wa.width - (w ?? 340) - 16,
-    wa.y + wa.height - (h ?? 84) - 16,
+    wa.y + wa.height - (h ?? 84) - 16 - reminderHeight(),
   );
   t.webContents.send('toast', payload);
   t.showInactive();
@@ -348,6 +371,178 @@ function showToast(payload: Seorap.ToastPayload): void {
     }, 220);
   }, payload.duration ?? 2200);
 }
+
+// ---------- 일정 알림 ----------
+// 저장 토스트와 달리 버튼을 눌러야 하고, 확인할 때까지 떠 있다. 자주 뜨지 않으니 필요할 때만 만들고 닫는다.
+const REMINDER_W = 330;
+
+function reminderHeight(): number {
+  return reminderWin?.isVisible() ? (reminderWin.getSize()[1] ?? 0) : 0;
+}
+
+function planWhen(start: Date, allDay: boolean, end?: Date): string {
+  const lang = currentLanguage() === 'ko' ? 'ko-KR' : 'en-US';
+  const fmt = new Intl.DateTimeFormat(lang, {
+    month: 'short',
+    day: 'numeric',
+    weekday: 'short',
+    ...(allDay
+      ? {}
+      : { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' as const }),
+  });
+  return end ? fmt.formatRange(start, end) : fmt.format(start);
+}
+
+/** 알림 카드 한 줄. 그 사이 지워진 항목이면 null. */
+function reminderLine(
+  p: Pending,
+): { head: string; title: string; sub: string } | null {
+  const now = Date.now();
+  const e = p.kind === 'event' ? planner.event(p.id) : undefined;
+  if (e) {
+    const start = eventStart(e);
+    const min = Math.round((start - now) / 60_000);
+    const oneDay = !isBar(e) || e.start === e.end;
+    const end = new Date(
+      e.allDay ? `${e.end}T00:00:00` : `${e.end}T${e.endTime}:00`,
+    );
+    const head = e.allDay
+      ? e.start > dayOf(new Date(now))
+        ? t('remind.tomorrow_event')
+        : t('remind.today_event')
+      : min < 0
+        ? t('remind.started')
+        : min === 0
+          ? t('remind.now')
+          : min < 60
+            ? t('remind.in_min', { n: min })
+            : min < 1440
+              ? t('remind.in_hour', { n: Math.round(min / 60) })
+              : t('remind.tomorrow');
+    return {
+      head,
+      title: e.title,
+      sub:
+        e.allDay && oneDay
+          ? planWhen(new Date(start), true)
+          : planWhen(new Date(start), e.allDay, end),
+    };
+  }
+  const task = p.kind === 'task' ? planner.task(p.id) : undefined;
+  if (!task?.day || task.done) return null;
+  return {
+    head: t('remind.task'),
+    title: task.title,
+    sub: planWhen(
+      new Date(`${task.day}T${task.alarm ?? '00:00'}:00`),
+      task.alarm === null,
+    ),
+  };
+}
+
+/** 놓친 알림이 여러 개면 카드 하나로 묶는다. 며칠 만에 켰을 때 화면을 덮지 않게 한다. */
+function showReminders(list: Pending[]): void {
+  const rows = list.flatMap((p) => {
+    const line = reminderLine(p);
+    return line ? [{ p, line }] : [];
+  });
+  const snooze = { action: 'snooze', label: t('remind.snooze') } as const;
+  const open = { action: 'open', label: t('common.open') } as const;
+  const ok = { action: 'ok', label: t('common.ok') } as const;
+  const missed = rows.filter((r) => r.p.missed);
+  const single = missed.length > 1 ? rows.filter((r) => !r.p.missed) : rows;
+  const cards: Seorap.ReminderCard[] = single.map(({ p, line }) => ({
+    key: p.key,
+    head: p.missed ? t('remind.missed') : line.head,
+    missed: p.missed,
+    lines: [{ title: line.title, sub: line.sub }],
+    buttons: [snooze, open, ok],
+  }));
+  if (missed.length > 1) {
+    const shown = missed.slice(-5);
+    cards.unshift({
+      key: missed.map((r) => r.p.key).join(' '),
+      head: t('remind.missed_n', { n: missed.length }),
+      missed: true,
+      lines: shown.map(({ line }) => ({ title: line.title, sub: line.sub })),
+      buttons: [open, ok],
+    });
+  }
+  const isNew = cards.some((c) => !reminderCards.some((o) => o.key === c.key));
+  // 1분마다 다시 불린다. 바뀐 것이 없으면 버튼을 다시 그리지 않는다.
+  if (JSON.stringify(cards) === JSON.stringify(reminderCards)) return;
+  reminderCards = cards;
+  if (!cards.length) {
+    reminderWin?.destroy();
+    reminderWin = null;
+    return;
+  }
+  if (isNew) shell.beep();
+  if (reminderWin) reminderWin.webContents.send('reminder', cards);
+  else reminderWin = createReminder();
+}
+
+function createReminder(): BrowserWindow {
+  const w = new BrowserWindow({
+    width: REMINDER_W,
+    height: 140,
+    frame: false,
+    transparent: true,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    focusable: false, // 버튼은 눌리지만 쓰고 있던 창의 포커스는 뺏지 않는다
+    resizable: false,
+    movable: false,
+    show: false,
+    hasShadow: false,
+    webPreferences: {
+      preload: path.join(__dirname, '..', 'preload', 'reminder.js'),
+      contextIsolation: true,
+    },
+  });
+  w.setAlwaysOnTop(true, 'screen-saver');
+  w.webContents.once('did-finish-load', () =>
+    w.webContents.send('reminder', reminderCards),
+  );
+  void loadRenderer(w, 'reminder/reminder.html');
+  return w;
+}
+
+ipcMain.on('reminder:resize', (e, raw: unknown) => {
+  const w = reminderWin;
+  if (!w || e.sender !== w.webContents || typeof raw !== 'number') return;
+  const wa = screen.getPrimaryDisplay().workArea;
+  const height = Math.min(Math.max(Math.ceil(raw), 60), wa.height - 16);
+  w.setBounds({
+    x: wa.x + wa.width - REMINDER_W - 8,
+    y: wa.y + wa.height - height - 8,
+    width: REMINDER_W,
+    height,
+  });
+  w.showInactive();
+});
+
+ipcMain.on('reminder:act', (e, key: unknown, action: unknown) => {
+  if (e.sender !== reminderWin?.webContents || typeof key !== 'string') return;
+  const keys = key.split(' ');
+  if (action === 'snooze') {
+    try {
+      reminders.snooze(keys);
+    } catch (err) {
+      // 미루기를 저장하지 못했으면 카드를 그대로 둔다. 닫아 버리면 알림이 사라진다.
+      console.error('snooze failed', err);
+    }
+    return;
+  }
+  reminders.dismiss(keys);
+  if (action !== 'open') return;
+  showWindow();
+  const [kind, id] = (keys[0] ?? '').split(':');
+  send('planner:open', {
+    kind: kind === 'task' ? 'task' : 'event',
+    ...(keys.length === 1 && id ? { id } : {}),
+  });
+});
 
 // ---------- 트레이 ----------
 function createTray(): void {
@@ -797,7 +992,7 @@ async function runCleanup(force = false, days?: number): Promise<number> {
   const d = days ?? c.days;
   if (!force && !c.enabled) return 0;
   if (!(d > 0)) return 0;
-  return store.cleanup(d);
+  return store.cleanup(d, planner.linkedIds());
 }
 
 // ---------- 컨텍스트 메뉴 ----------
@@ -1062,6 +1257,29 @@ handle('vault:export', async (pw) => {
   return { ok: true, result: save.filePath };
 });
 
+// 캘린더 · 플래너
+/** 고치고 나면 떠 있던 그 항목의 알림을 내리고, 바뀐 목록을 화면에 보낸다. */
+function changePlan<T>(
+  kind: Seorap.PlanKind,
+  id: string | undefined,
+  fn: () => T,
+): T {
+  const result = reminders.change(fn);
+  if (id) reminders.dismiss([`${kind}:${id}`]);
+  send('planner:changed', planner.get());
+  return result;
+}
+handle('planner:get', () => planner.get());
+handle('planner:saveEvent', (input) =>
+  changePlan('event', input.id, () => planner.saveEvent(input)),
+);
+handle('planner:saveTask', (input) =>
+  changePlan('task', input.id, () => planner.saveTask(input)),
+);
+handle('planner:remove', (kind, id) =>
+  changePlan(kind, id, () => planner.remove(kind, id)),
+);
+
 // 설정
 handle('settings:get', () => ({
   settings: settings.get(),
@@ -1090,6 +1308,8 @@ handle('settings:pickDataDir', async () => {
     vault.lock('move');
     await store.moveTo(picked);
     vault.setFile(path.join(store.dir, 'vault.json'));
+    planner.setFile(path.join(store.dir, 'planner.json'));
+    reminders.check();
     settings.set({ dataDir: store.dir });
     send('items:changed', { type: 'reload' });
     return { ok: true, dir: store.dir };

@@ -1,0 +1,33 @@
+@font-face {
+  font-family: "Pretendard Variable";
+  font-weight: 45 920;
+  src: local("Pretendard Variable"), url("../../../assets/fonts/PretendardVariable.woff2") format("woff2-variations");
+}
+/* 창이 카드 높이에 맞춰지는 사이에 스크롤바가 번쩍이지 않게 한다. 카드가 화면보다 길면 휠로는 넘길 수 있다. */
+html { scrollbar-width: none; }
+html, body { margin: 0; background: transparent; }
+body {
+  font-family: "Pretendard Variable", Pretendard, "Segoe UI", "Malgun Gothic", system-ui, sans-serif;
+  color: #ececf1; font-size: 13px; line-height: 1.35; user-select: none;
+}
+#cards { display: flex; flex-direction: column; gap: 8px; padding: 8px; }
+.card {
+  padding: 12px; border-radius: 14px; background: #1b1b20; border: 1px solid rgba(255,255,255,.12);
+  animation: in .2s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes in { from { opacity: 0; transform: translateY(10px); } }
+.head { display: flex; align-items: center; gap: 8px; color: #f5b342; font-size: 11px; font-weight: 600; }
+.head::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px rgba(245,179,66,.16); }
+.card.missed .head { color: #ff8b8b; }
+.card.missed .head::before { box-shadow: 0 0 0 3px rgba(255,107,107,.16); }
+.line { margin-top: 7px; }
+.title { font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; word-break: break-word; }
+.sub { color: #8b8b95; font-size: 11px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 11px; }
+button {
+  font: inherit; font-size: 12px; height: 28px; padding: 0 10px; border-radius: 8px; cursor: pointer;
+  color: #ececf1; background: #26262e; border: 1px solid rgba(255,255,255,.12);
+}
+button:hover { background: #2f2f39; }
+button.primary { background: #f5b342; border-color: #f5b342; color: #1a1207; font-weight: 600; }
+button.primary:hover { background: #ffc35a; }

@@ -69,6 +69,15 @@ const api: Seorap.Api = {
     onLocked: (cb) => on('vault:locked', cb),
   },
 
+  planner: {
+    get: () => invoke('planner:get'),
+    saveEvent: (input) => invoke('planner:saveEvent', input),
+    saveTask: (input) => invoke('planner:saveTask', input),
+    remove: (kind, id) => invoke('planner:remove', kind, id),
+    onChanged: (cb) => on('planner:changed', cb),
+    onOpen: (cb) => on('planner:open', cb),
+  },
+
   getSettings: () => invoke('settings:get'),
   setSettings: (patch) => invoke('settings:set', patch),
   getStats: () => invoke('settings:stats'),

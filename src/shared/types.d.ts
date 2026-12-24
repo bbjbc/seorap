@@ -192,6 +192,61 @@ declare namespace Seorap {
     | { status: 'latest' }
     | { status: 'error'; error: string };
 
+  // ---------- 캘린더 · 플래너 ----------
+  // 날짜는 'YYYY-MM-DD', 시각은 'HH:MM' (이 PC 의 시계 기준). 계산은 src/shared/plan.ts.
+  type PlanKind = 'event' | 'task';
+  type PlanColor = 'blue' | 'pink' | 'green' | 'yellow';
+
+  interface PlanEvent {
+    id: string;
+    title: string;
+    start: string;
+    /** 끝나는 날. 하루짜리면 start 와 같다. */
+    end: string;
+    allDay: boolean;
+    /** 하루 종일이어도 값은 남겨 둔다. 체크를 풀면 원래 시각이 돌아온다. */
+    startTime: string;
+    endTime: string;
+    /** 시작 몇 분 전에 알릴지. 하루 종일은 자정 기준이라 당일 오전 9시가 -540. null 이면 알리지 않는다. */
+    alarm: number | null;
+    color: PlanColor;
+    /** 연결한 보드·메모 항목 id */
+    link: string | null;
+    createdAt: number;
+    updatedAt: number;
+  }
+
+  interface PlanTask {
+    id: string;
+    title: string;
+    /** null 이면 '날짜 미정' */
+    day: string | null;
+    done: boolean;
+    /** 그날 알릴 시각 */
+    alarm: string | null;
+    link: string | null;
+    createdAt: number;
+    updatedAt: number;
+  }
+
+  /** id 가 없으면 새로 만든다. */
+  type PlanEventInput = Omit<PlanEvent, 'id' | 'createdAt' | 'updatedAt'> & {
+    id?: string;
+  };
+  /** id 가 있으면 넘긴 필드만 고친다. */
+  type PlanTaskInput = Partial<Omit<PlanTask, 'createdAt' | 'updatedAt'>>;
+
+  interface PlannerData {
+    events: PlanEvent[];
+    tasks: PlanTask[];
+  }
+
+  interface PlanRef {
+    kind: PlanKind;
+    /** 없으면 화면만 연다. */
+    id?: string;
+  }
+
   // ---------- 금고 ----------
   interface VaultStatus {
     exists: boolean;
@@ -300,6 +355,17 @@ declare namespace Seorap {
     'vault:strength': { args: [password: string]; result: Strength };
     'vault:export': { args: [password: string]; result: VaultResult<string> };
 
+    'planner:get': { args: []; result: PlannerData };
+    'planner:saveEvent': {
+      args: [input: PlanEventInput];
+      result: PlanEvent | null;
+    };
+    'planner:saveTask': {
+      args: [input: PlanTaskInput];
+      result: PlanTask | null;
+    };
+    'planner:remove': { args: [kind: PlanKind, id: string]; result: void };
+
     'settings:get': { args: []; result: SettingsBundle };
     'settings:set': {
       args: [patch: SettingsPatch];
@@ -330,6 +396,8 @@ declare namespace Seorap {
     'settings:changed': Settings;
     'vault:locked': VaultLocked;
     'update:available': UpdateInfo;
+    'planner:changed': PlannerData;
+    'planner:open': PlanRef;
   }
 
   type Unsubscribe = () => void;
@@ -363,6 +431,17 @@ declare namespace Seorap {
     onLocked(cb: (e: VaultLocked) => void): Unsubscribe;
   }
 
+  /** 저장하면 바뀐 전체 목록이 onChanged 로 돌아온다. */
+  interface PlannerApi {
+    get(): Promise<PlannerData>;
+    saveEvent(input: PlanEventInput): Promise<PlanEvent | null>;
+    saveTask(input: PlanTaskInput): Promise<PlanTask | null>;
+    remove(kind: PlanKind, id: string): Promise<void>;
+    onChanged(cb: (d: PlannerData) => void): Unsubscribe;
+    /** 알림 창에서 '열기'를 눌렀을 때 */
+    onOpen(cb: (ref: PlanRef) => void): Unsubscribe;
+  }
+
   interface Api {
     listItems(): Promise<ClientItem[]>;
     fullText(id: string): Promise<string>;
@@ -384,6 +463,7 @@ declare namespace Seorap {
     getPathForFile(file: File): string;
 
     vault: VaultApi;
+    planner: PlannerApi;
 
     getSettings(): Promise<SettingsBundle>;
     setSettings(patch: SettingsPatch): Promise<SettingsApplyResult>;
@@ -418,6 +498,23 @@ declare namespace Seorap {
   interface ToastApi {
     onShow(cb: (p: ToastPayload) => void): void;
     onHide(cb: () => void): void;
+  }
+
+  // ---------- 일정 알림 창 ----------
+  type ReminderAction = 'snooze' | 'open' | 'ok';
+
+  interface ReminderCard {
+    key: string;
+    head: string;
+    missed: boolean;
+    lines: { title: string; sub: string }[];
+    buttons: { action: ReminderAction; label: string }[];
+  }
+
+  interface ReminderApi {
+    onShow(cb: (cards: ReminderCard[]) => void): void;
+    act(key: string, action: ReminderAction): void;
+    resize(height: number): void;
   }
 
   // ---------- 개발용 훅 (scripts/*.ts 가 executeJavaScript 로 호출) ----------
@@ -472,5 +569,6 @@ declare namespace Seorap {
 interface Window {
   scrap: Seorap.Api;
   toast: Seorap.ToastApi;
+  reminder: Seorap.ReminderApi;
   __seorap: Seorap.DebugHooks;
 }

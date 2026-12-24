@@ -607,14 +607,24 @@ export class Store {
     return out;
   }
 
-  /** 자동 정리는 보드만 훑는다. 메모와 메모가 쓰는 첨부는 사용자가 직접 지울 때까지 남는다. */
-  async cleanup(days: number): Promise<number> {
+  /**
+   * 자동 정리는 보드만 훑는다. 메모와 메모가 쓰는 첨부는 사용자가 직접 지울 때까지 남는다.
+   * linked 는 일정이나 할 일이 연결한 항목. 이것도 남긴다.
+   */
+  async cleanup(
+    days: number,
+    linked: ReadonlySet<string> = new Set(),
+  ): Promise<number> {
     const cutoff = Date.now() - days * 86400000;
     const keep = this.referencedIds();
     const ids = this.items
       .filter(
         (it) =>
-          !it.note && !it.pinned && it.createdAt < cutoff && !keep.has(it.id),
+          !it.note &&
+          !it.pinned &&
+          it.createdAt < cutoff &&
+          !keep.has(it.id) &&
+          !linked.has(it.id),
       )
       .map((it) => it.id);
     if (!ids.length) return 0;
@@ -667,7 +677,7 @@ export class Store {
       });
     }
     await fsp.copyFile(this.indexPath, path.join(newDir, 'index.json'));
-    for (const extra of ['vault.json']) {
+    for (const extra of ['vault.json', 'planner.json']) {
       const src = path.join(this.dir, extra);
       if (fs.existsSync(src)) await fsp.copyFile(src, path.join(newDir, extra));
     }
@@ -676,7 +686,13 @@ export class Store {
     // 서랍이 만든 것만 지운다. 사용자가 고른 폴더라 다른 파일이 같이 있을 수 있다.
     // 다른 앱이 열고 있는 파일은 못 지운다. 이미 다 옮겼으니 남겨 두고 넘어간다. 여기서 실패로
     // 끝내면 설정은 옛 폴더를 가리킨 채라, 다음에 켤 때 반쯤 지워진 폴더를 열게 된다.
-    for (const name of ['items', 'thumbs', 'index.json', 'vault.json'])
+    for (const name of [
+      'items',
+      'thumbs',
+      'index.json',
+      'vault.json',
+      'planner.json',
+    ])
       await fsp
         .rm(path.join(oldDir, name), { recursive: true, force: true })
         .catch((err: unknown) => console.error('left behind', name, err));

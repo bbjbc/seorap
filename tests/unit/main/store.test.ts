@@ -499,6 +499,28 @@ describe('when the disk gets in the way', () => {
   });
 });
 
+describe('planner data', () => {
+  it('survives cleanup when an event or to-do links to it', async () => {
+    const linked = await store.addText('linked');
+    const other = await store.addText('other');
+    for (const it of store.items) it.createdAt = daysAgo(40);
+    const id = linked?.item.id ?? '';
+    expect(await store.cleanup(30, new Set([id]))).toBe(1);
+    expect(store.get(id)).not.toBeNull();
+    expect(store.get(other?.item.id ?? '')).toBeNull();
+  });
+
+  it('moves with the data folder', async () => {
+    const from = path.join(dir, 'from');
+    const to = path.join(dir, 'to');
+    const s = new Store(from);
+    fs.writeFileSync(path.join(from, 'planner.json'), '{}');
+    await s.moveTo(to);
+    expect(fs.existsSync(path.join(to, 'planner.json'))).toBe(true);
+    expect(fs.existsSync(from)).toBe(false);
+  });
+});
+
 describe('moveTo', () => {
   it('refuses to move into a folder inside the current one, which would copy into itself', async () => {
     await expect(store.moveTo(path.join(dir, 'inner'))).rejects.toThrow(

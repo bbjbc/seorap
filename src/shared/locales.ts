@@ -369,6 +369,19 @@ const SEORAP_KO = {
   'vault.err_wait': '잠시 후 다시 시도하세요 ({s}초)',
   'vault.err_wrong': '마스터 비밀번호가 맞지 않아요.',
   'vault.err_wrong_current': '현재 마스터 비밀번호가 맞지 않아요.',
+
+  // 일정 알림
+  'remind.snooze': '10분 뒤 다시',
+  'remind.now': '지금 시작',
+  'remind.started': '이미 시작했어요',
+  'remind.in_min': '{n}분 뒤 시작',
+  'remind.in_hour': '{n}시간 뒤 시작',
+  'remind.tomorrow': '내일 시작',
+  'remind.today_event': '오늘 일정',
+  'remind.tomorrow_event': '내일 일정',
+  'remind.task': '할 일',
+  'remind.missed': '놓친 알림',
+  'remind.missed_n': '놓친 알림 {n}개',
 };
 
 export type LocaleKey = keyof typeof SEORAP_KO;
@@ -731,6 +744,18 @@ const SEORAP_EN: Record<LocaleKey, string> = {
   'vault.err_wait': 'Try again in a moment ({s} s)',
   'vault.err_wrong': 'Wrong master password.',
   'vault.err_wrong_current': 'The current master password is wrong.',
+
+  'remind.snooze': 'In 10 min',
+  'remind.now': 'Starting now',
+  'remind.started': 'Already started',
+  'remind.in_min': 'Starts in {n} min',
+  'remind.in_hour': 'Starts in {n} h',
+  'remind.tomorrow': 'Starts tomorrow',
+  'remind.today_event': 'Today',
+  'remind.tomorrow_event': 'Tomorrow',
+  'remind.task': 'To-do',
+  'remind.missed': 'Missed alert',
+  'remind.missed_n': '{n} missed alerts',
 };
 
 export const LOCALES: Record<Lang, Record<LocaleKey, string>> = {

@@ -49,6 +49,7 @@ export default defineConfig({
         input: {
           index: resolve(__dirname, 'src/preload/index.ts'),
           toast: resolve(__dirname, 'src/preload/toast.ts'),
+          reminder: resolve(__dirname, 'src/preload/reminder.ts'),
         },
       },
     },
@@ -61,6 +62,7 @@ export default defineConfig({
         input: {
           index: resolve(__dirname, 'src/renderer/index.html'),
           toast: resolve(__dirname, 'src/renderer/toast/toast.html'),
+          reminder: resolve(__dirname, 'src/renderer/reminder/reminder.html'),
         },
       },
     },
