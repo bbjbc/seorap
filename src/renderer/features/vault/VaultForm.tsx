@@ -1,4 +1,5 @@
 // 선택한 항목의 폼. 입력하면 600ms 뒤 저장된다 (저장 버튼 없음).
+// maxLength 는 vault.ts 의 sanitize 가 자르는 길이와 같다. 저장하며 말없이 잘리지 않게 입력에서 막는다.
 import { useShallow } from 'zustand/react/shallow';
 import {
   IconCopy,
@@ -45,6 +46,7 @@ export const VaultForm = () => {
           id="vName"
           ref={attachName}
           value={d.name}
+          maxLength={200}
           placeholder={t('vault.f_name_ph')}
           spellCheck={false}
           autoComplete="off"
@@ -57,6 +59,7 @@ export const VaultForm = () => {
           <input
             id="vUrl"
             value={d.url}
+            maxLength={2000}
             placeholder="https://"
             spellCheck={false}
             autoComplete="off"
@@ -79,6 +82,7 @@ export const VaultForm = () => {
           <input
             id="vUser"
             value={d.username}
+            maxLength={500}
             placeholder={t('vault.f_user_ph')}
             spellCheck={false}
             autoComplete="off"
@@ -103,6 +107,7 @@ export const VaultForm = () => {
             className={passVisible ? 'shown' : ''}
             type={passVisible ? 'text' : 'password'}
             value={d.password}
+            maxLength={2000}
             placeholder={t('vault.f_pass')}
             spellCheck={false}
             autoComplete="new-password"
@@ -142,6 +147,7 @@ export const VaultForm = () => {
         <textarea
           id="vNotes"
           value={d.notes}
+          maxLength={20000}
           placeholder={t('vault.f_notes_ph')}
           spellCheck={false}
           onChange={(e) => editDraft({ notes: e.target.value })}

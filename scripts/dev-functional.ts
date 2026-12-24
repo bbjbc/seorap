@@ -790,6 +790,46 @@ export default async function run({
     },
   );
 
+  await check(
+    'what was just typed in the vault survives locking and hiding',
+    async () => {
+      const pw = 'Correct-Horse-9x';
+      // 앞선 테스트가 만든 금고가 있으면 이 테스트는 따로 만든 금고 파일을 쓴다.
+      const file = vault.file;
+      vault.lock();
+      vault.setFile(path.join(store.dir, 'vault-typing.json'));
+      try {
+        vault.setup(pw);
+        const { id } = vault.add({ name: '메일', notes: '옛 메모' });
+        const type = async (text: string): Promise<void> => {
+          await js(`__seorap.setMode('vault')`);
+          await js('__seorap.refreshVault()');
+          await js(`__seorap.selectSecret('${id}')`);
+          await js(`(() => {
+          const el = document.getElementById('vNotes');
+          Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(el, ${JSON.stringify(text)});
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+        })()`);
+        };
+        const notesAfterLock = async (): Promise<string | undefined> => {
+          await waitFor('locked', () => !vault.unlocked);
+          vault.unlock(pw);
+          return vault.list()[0]?.notes;
+        };
+        await type('잠그기 직전');
+        await js(`document.getElementById('btnLock').click()`);
+        assert.strictEqual(await notesAfterLock(), '잠그기 직전');
+        await type('숨기기 직전');
+        win.hide();
+        assert.strictEqual(await notesAfterLock(), '숨기기 직전');
+        win.showInactive();
+      } finally {
+        vault.lock();
+        vault.setFile(file);
+      }
+    },
+  );
+
   await check('auto-collect watcher picks up new clipboard text', async () => {
     await js(`scrap.setSettings({ autoCollect: true })`);
     await sleep(1200);

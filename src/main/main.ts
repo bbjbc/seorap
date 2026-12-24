@@ -57,6 +57,9 @@ let toastTimer: NodeJS.Timeout | null = null;
 let autoLockTimer: NodeJS.Timeout | null = null;
 let clipboardClearTimer: NodeJS.Timeout | null = null;
 let quitting = false;
+let tidied = false;
+/** 금고에서 복사해 아직 클립보드에 있을 값 */
+let copiedSecret: string | null = null;
 let shortcutErrors: Partial<Record<Seorap.ShortcutKey, string>> = {};
 let latestUpdate: Seorap.UpdateInfo | null = null;
 
@@ -141,7 +144,7 @@ void app.whenReady().then(() => {
   watcher = new cb.ClipboardWatcher(() => void quickSave('auto'));
   if (settings.data.autoCollect) void watcher.start();
 
-  powerMonitor.on('lock-screen', () => vault.lock('screen-lock'));
+  powerMonitor.on('lock-screen', () => lockSoon('screen-lock'));
   powerMonitor.on('suspend', () => vault.lock('suspend'));
 
   void runCleanup();
@@ -195,8 +198,18 @@ void app.whenReady().then(() => {
 app.on('window-all-closed', () => {
   /* 트레이 상주: 창이 닫혀도 종료하지 않는다 */
 });
-app.on('before-quit', () => {
+app.on('before-quit', (e) => {
   quitting = true;
+  // 금고가 열려 있거나 복사한 비밀번호가 클립보드에 있으면, 뒷정리를 하고 나서 다시 종료한다.
+  if (!tidied && (vault.unlocked || copiedSecret !== null)) {
+    e.preventDefault();
+    tidied = true;
+    send('app:flush', undefined);
+    void Promise.all([clearCopiedSecret(), delay(FLUSH_MS)]).finally(() =>
+      app.quit(),
+    );
+    return;
+  }
   vault.lock('quit');
   store.flush();
   watcher.stop();
@@ -239,7 +252,8 @@ function createWindow(): BrowserWindow {
     w.hide();
   });
   w.on('hide', () => {
-    if (settings.data.vault.lockOnHide) vault.lock('hide');
+    send('app:flush', undefined);
+    if (settings.data.vault.lockOnHide) lockSoon('hide');
   });
   w.on('resize', debounce(saveBounds, 500));
   w.on('move', debounce(saveBounds, 500));
@@ -661,6 +675,27 @@ async function writeItem(item: Seorap.Item, fp: string): Promise<boolean> {
 }
 
 // ---------- 금고 ----------
+/** 화면이 미뤄 둔 저장을 보내올 시간 */
+const FLUSH_MS = 250;
+const delay = (ms: number): Promise<void> =>
+  new Promise((r) => setTimeout(r, ms));
+
+/** 방금 친 글이 저장될 틈을 주고 잠근다. 바로 잠그면 자동 저장 전에 친 글이 버려진다. */
+function lockSoon(reason: string): void {
+  if (!vault.unlocked) return;
+  send('app:flush', undefined);
+  setTimeout(() => vault.lock(reason), FLUSH_MS);
+}
+
+/** 복사한 비밀번호가 그대로 있으면 클립보드를 비운다. 그 사이 다른 것을 복사했으면 건드리지 않는다. */
+async function clearCopiedSecret(): Promise<void> {
+  const value = copiedSecret;
+  copiedSecret = null;
+  if (clipboardClearTimer) clearTimeout(clipboardClearTimer);
+  clipboardClearTimer = null;
+  if (value !== null && (await cb.readText()) === value) cb.clear();
+}
+
 function resetAutoLock(): void {
   if (autoLockTimer) clearTimeout(autoLockTimer);
   autoLockTimer = null;
@@ -709,12 +744,9 @@ async function copySecret(
   if (!value) return false;
   const sec = Math.max(5, settings.data.vault.clipboardClearSeconds || 30);
   await watcher.own(() => cb.writeText(value));
+  copiedSecret = value;
   if (clipboardClearTimer) clearTimeout(clipboardClearTimer);
-  clipboardClearTimer = setTimeout(() => {
-    void (async () => {
-      if ((await cb.readText()) === value) cb.clear();
-    })();
-  }, sec * 1000);
+  clipboardClearTimer = setTimeout(() => void clearCopiedSecret(), sec * 1000);
   if (field === 'password')
     showToast({ kind: 'info', text: t('toast.password_copied', { sec }) });
   return true;

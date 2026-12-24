@@ -325,6 +325,8 @@ declare namespace Seorap {
     'ui:action': UiAction;
     'ui:flash': Flash;
     'window:shown': undefined;
+    /** 창을 숨기거나 금고를 잠그기 직전. 미뤄 둔 저장을 지금 해야 한다. */
+    'app:flush': undefined;
     'settings:changed': Settings;
     'vault:locked': VaultLocked;
     'update:available': UpdateInfo;
@@ -401,6 +403,7 @@ declare namespace Seorap {
     onUiAction(cb: (e: UiAction) => void): Unsubscribe;
     onFlash(cb: (e: Flash) => void): Unsubscribe;
     onWindowShown(cb: () => void): Unsubscribe;
+    onFlush(cb: () => void): Unsubscribe;
     onSettingsChanged(cb: (s: Settings) => void): Unsubscribe;
   }
 

@@ -87,6 +87,7 @@ const api: Seorap.Api = {
   onUiAction: (cb) => on('ui:action', cb),
   onFlash: (cb) => on('ui:flash', cb),
   onWindowShown: (cb) => on('window:shown', () => cb()),
+  onFlush: (cb) => on('app:flush', () => cb()),
   onSettingsChanged: (cb) => on('settings:changed', cb),
 };
 

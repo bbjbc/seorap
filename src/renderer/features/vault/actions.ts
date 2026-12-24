@@ -26,7 +26,10 @@ export async function refreshVault(): Promise<void> {
 export async function loadVaultList(): Promise<void> {
   const r = await api.vault.list();
   if (!r.ok) {
-    await refreshVault();
+    // 여기서 refreshVault 를 부르면 목록이 계속 실패할 때 서로 끝없이 부른다.
+    const status = await api.vault.status();
+    useVaultStore.getState().setStatus(status);
+    if (status.unlocked) flash(r.error);
     return;
   }
   const vault = useVaultStore.getState();
@@ -47,12 +50,14 @@ export async function selectSecret(id: string): Promise<void> {
     return;
   }
   const s = await api.vault.secret(x.id);
+  // 그 사이 잠겼거나 다른 항목을 눌렀다. 비밀번호를 못 읽은 채로 폼을 채우면 빈 값으로 덮어쓰게 된다.
+  if (!s.ok || useVaultStore.getState().id !== id) return;
   useVaultStore.getState().setDraft({
     name: x.name,
     url: x.url,
     username: x.username,
     notes: x.notes,
-    password: s.ok ? s.result : '',
+    password: s.result,
   });
   useVaultStore.getState().setSaveState('idle');
   touchVault();
@@ -162,8 +167,10 @@ export function genOptions(): { length: number; symbols: boolean } {
 
 export async function generateIntoDraft(): Promise<void> {
   const g = genOptions();
+  const { id } = useVaultStore.getState();
   const pw = await api.vault.generate(g.length, g.symbols);
   const vault = useVaultStore.getState();
+  if (vault.id !== id) return;
   vault.patchDraft({ password: pw });
   vault.setPassVisible(true);
   scheduleVaultSave();
@@ -208,8 +215,10 @@ export async function submitLock(
   }
 }
 
-export function lockNow(): void {
-  void api.vault.lock();
+/** 방금 친 글을 먼저 저장하고 잠근다. 잠긴 뒤에는 저장할 수 없다. */
+export async function lockNow(): Promise<void> {
+  await flushVaultSave();
+  await api.vault.lock();
 }
 
 /** 메인이 vault:locked 를 보냈을 때 */

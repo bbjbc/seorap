@@ -49,7 +49,7 @@ export const VaultOpen = ({ visible, active }: Props) => {
             type="button"
             className="btn ghost small"
             id="btnLock"
-            onClick={lockNow}
+            onClick={() => void lockNow()}
           >
             {t('vault.lock_now')}
           </button>

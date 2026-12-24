@@ -65,6 +65,7 @@ describe('generatePassword', () => {
 });
 
 describe('Vault', () => {
+  const PW = 'Correct-Horse-9x';
   let dir: string;
   let vault: Vault;
   beforeEach(() => {
@@ -167,6 +168,43 @@ describe('Vault', () => {
     vi.advanceTimersByTime(60_000);
     vault.unlock('Another-Strong-Passphrase-99');
     expect(vault.getSecret(e.id)).toBe('keep-me');
+  });
+
+  it('stays usable when saving fails halfway through a password change', () => {
+    vault.setup(PW);
+    vault.add({ name: 'mail', password: 'secret' });
+    const spy = vi.spyOn(fs, 'renameSync').mockImplementation(() => {
+      throw new Error('EPERM');
+    });
+    expect(() => vault.changePassword(PW, 'Another-Pass-77')).toThrow('EPERM');
+    spy.mockRestore();
+    // 예전에는 메모리만 새 비밀번호로 바뀌어, 이다음 저장이 금고를 못 여는 상태로 굳혔다.
+    vault.add({ name: 'bank' });
+    const again = new Vault(vault.file);
+    again.unlock(PW);
+    expect(again.list().map((e) => e.name)).toEqual(['bank', 'mail']);
+  });
+
+  it('shows the other entries when one is damaged, and keeps the damaged one on disk', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vault.setup(PW);
+    vault.add({ name: 'good' });
+    const raw = JSON.parse(fs.readFileSync(vault.file, 'utf8')) as {
+      entries: unknown[];
+    };
+    const blob = {
+      iv: 'AAAAAAAAAAAAAAAA',
+      tag: `${'A'.repeat(22)}==`,
+      data: 'AAAA',
+    };
+    raw.entries.push({ id: 'bad', blob });
+    fs.writeFileSync(vault.file, JSON.stringify(raw));
+    const again = new Vault(vault.file);
+    again.unlock(PW);
+    expect(again.list().map((e) => e.name)).toEqual(['good']);
+    again.add({ name: 'new' });
+    expect(fs.readFileSync(vault.file, 'utf8')).toContain('"bad"');
+    vi.restoreAllMocks();
   });
 
   it('rejects changePassword with the wrong current password or a weak new one', () => {

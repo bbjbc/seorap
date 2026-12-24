@@ -3,6 +3,7 @@
 import { openDetail, softDelete } from '../features/items/actions';
 import {
   confirmDeleteNote,
+  flushNoteSave,
   newNote,
   openNote,
 } from '../features/notes/actions';
@@ -13,7 +14,11 @@ import { promptRename, promptTags } from '../features/prompt/item-prompts';
 import { openSettings } from '../features/settings/actions';
 import { setMode } from '../features/shell/actions';
 import { showUpdate } from '../features/update/actions';
-import { onVaultLocked, refreshVault } from '../features/vault/actions';
+import {
+  flushVaultSave,
+  onVaultLocked,
+  refreshVault,
+} from '../features/vault/actions';
 import { api } from '../lib/api';
 import { useBoardStore } from '../stores/board';
 import { findItem, useItemsStore } from '../stores/items';
@@ -108,6 +113,10 @@ export function subscribeIpc(): () => void {
     api.onUiAction(onUiAction),
     api.onFlash((m) => flash(m.text)),
     api.onWindowShown(onWindowShown),
+    api.onFlush(() => {
+      flushNoteSave();
+      void flushVaultSave();
+    }),
     api.onSettingsChanged((s) => useSettingsStore.getState().apply(s)),
     api.vault.onLocked(({ reason }) => onVaultLocked(reason)),
     api.onUpdateAvailable(showUpdate),

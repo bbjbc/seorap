@@ -218,8 +218,14 @@ export class Vault {
       return null;
     }
     try {
-      const parsed = parseVaultFile(JSON.parse(raw));
-      if (parsed) return parsed;
+      const json: unknown = JSON.parse(raw);
+      const parsed = parseVaultFile(json);
+      if (parsed) {
+        // 형식이 깨진 항목은 다음 저장 때 사라진다. 그 전에 원본을 남긴다.
+        if (parsed.entries.length !== (json as VaultFile).entries.length)
+          this.backupCorrupt();
+        return parsed;
+      }
     } catch {
       /* 아래에서 백업 */
     }
@@ -235,12 +241,13 @@ export class Vault {
     }
   }
 
-  private save(): void {
-    if (!this.data) return;
+  /** 파일에 쓴 다음에 메모리를 바꾼다. 쓰다 실패하면 키와 데이터가 서로 다른 상태로 갈라지지 않는다. */
+  private commit(next: VaultFile): void {
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
     const tmp = `${this.file}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(this.data));
+    fs.writeFileSync(tmp, JSON.stringify(next));
     fs.renameSync(tmp, this.file);
+    this.data = next;
   }
 
   setFile(file: string): void {
@@ -341,14 +348,13 @@ export class Vault {
       throw new VaultError(strength.reason ?? t('vault.err_weak'));
     const salt = crypto.randomBytes(16).toString('base64');
     const key = this.deriveKey(password, salt);
-    this.data = {
+    this.commit({
       version: 1,
       createdAt: Date.now(),
       kdf: { name: 'scrypt', N: KDF.N, r: KDF.r, p: KDF.p, salt },
       check: this.encrypt(VERIFIER, key),
       entries: [],
-    };
-    this.save();
+    });
     this.key = key;
     return this.status();
   }
@@ -394,12 +400,22 @@ export class Vault {
     return parseEntry(this.decrypt(e.blob, key));
   }
 
+  /** 풀 수 있는 항목만. 하나가 손상됐다고 나머지까지 못 쓰게 두지 않는다. 손상된 것도 파일에는 남는다. */
+  private readable(): { id: string; plain: EntryPlain }[] {
+    const key = this.requireKey();
+    return this.requireData().entries.flatMap((e) => {
+      try {
+        return [{ id: e.id, plain: this.decode(e, key) }];
+      } catch (err) {
+        console.error('unreadable vault entry', e.id, err);
+        return [];
+      }
+    });
+  }
+
   /** 목록에는 비밀번호를 내보내지 않는다. 필요할 때 getSecret 로 하나씩만 꺼낸다. */
   list(): Seorap.VaultEntryPublic[] {
-    const key = this.requireKey();
-    return this.requireData().entries.map((e) =>
-      toPublic(e.id, this.decode(e, key)),
-    );
+    return this.readable().map(({ id, plain }) => toPublic(id, plain));
   }
 
   getSecret(id: string): string | null {
@@ -414,11 +430,8 @@ export class Vault {
     const now = Date.now();
     const entry = sanitize({ ...fields, createdAt: now, updatedAt: now });
     const id = now.toString(36) + crypto.randomBytes(3).toString('hex');
-    data.entries.unshift({
-      id,
-      blob: this.encrypt(JSON.stringify(entry), key),
-    });
-    this.save();
+    const blob = this.encrypt(JSON.stringify(entry), key);
+    this.commit({ ...data, entries: [{ id, blob }, ...data.entries] });
     return toPublic(id, entry);
   }
 
@@ -428,26 +441,27 @@ export class Vault {
   ): Seorap.VaultEntryPublic | null {
     const key = this.requireKey();
     const data = this.requireData();
-    const idx = data.entries.findIndex((x) => x.id === id);
-    const cur = data.entries[idx];
+    const cur = data.entries.find((x) => x.id === id);
     if (!cur) return null;
     const next = sanitize({
       ...this.decode(cur, key),
       ...patch,
       updatedAt: Date.now(),
     });
-    data.entries[idx] = { id, blob: this.encrypt(JSON.stringify(next), key) };
-    this.save();
+    const blob = this.encrypt(JSON.stringify(next), key);
+    this.commit({
+      ...data,
+      entries: data.entries.map((x) => (x.id === id ? { id, blob } : x)),
+    });
     return toPublic(id, next);
   }
 
   remove(id: string): number {
     this.requireKey();
     const data = this.requireData();
-    const before = data.entries.length;
-    data.entries = data.entries.filter((x) => x.id !== id);
-    this.save();
-    return before - data.entries.length;
+    const entries = data.entries.filter((x) => x.id !== id);
+    this.commit({ ...data, entries });
+    return data.entries.length - entries.length;
   }
 
   changePassword(oldPw: string, newPw: string): Seorap.VaultStatus {
@@ -467,13 +481,15 @@ export class Vault {
     }));
     const salt = crypto.randomBytes(16).toString('base64');
     const newKey = this.deriveKey(newPw, salt);
-    data.kdf = { name: 'scrypt', N: KDF.N, r: KDF.r, p: KDF.p, salt };
-    data.check = this.encrypt(VERIFIER, newKey);
-    data.entries = plains.map((p) => ({
-      id: p.id,
-      blob: this.encrypt(p.plain, newKey),
-    }));
-    this.save();
+    this.commit({
+      ...data,
+      kdf: { name: 'scrypt', N: KDF.N, r: KDF.r, p: KDF.p, salt },
+      check: this.encrypt(VERIFIER, newKey),
+      entries: plains.map((p) => ({
+        id: p.id,
+        blob: this.encrypt(p.plain, newKey),
+      })),
+    });
     key.fill(0);
     this.key = newKey;
     return this.status();
@@ -481,12 +497,12 @@ export class Vault {
 
   /** 평문 내보내기: 사용자가 마스터 비밀번호를 다시 입력했을 때만. */
   exportPlain(password: string): (EntryPlain & { id: string })[] {
-    const key = this.requireKey();
+    this.requireKey();
     const data = this.requireData();
     const check = this.deriveKey(password, data.kdf.salt);
     const ok = this.verifies(check);
     check.fill(0);
     if (!ok) throw new VaultError(t('vault.err_wrong'));
-    return data.entries.map((e) => ({ id: e.id, ...this.decode(e, key) }));
+    return this.readable().map(({ id, plain }) => ({ id, ...plain }));
   }
 }
