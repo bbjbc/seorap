@@ -37,6 +37,7 @@ Things you only need for a while never have a place to go. So they end up as Sla
 - `Ctrl+Alt+V` from any app saves the clipboard (image, text, link or file). The window stays hidden; a small toast confirms it
 - On the board, click a card to copy it, drag it into another app to drop it as a file
 - A notepad with no save button. Stop typing and it is saved; `Ctrl+K` searches note bodies and opens the match, `Ctrl+F` finds inside the open note, and the list can be reordered by dragging
+- A calendar and a weekly planner: events (including multi-day ones) and to-dos with alerts in the corner of the screen, linked to notes or board cards. It does not sync with other calendars
 - A master-password vault: scrypt + AES-256-GCM, auto-lock, copied passwords cleared from the clipboard after 30 seconds
 - Duplicates are caught by hash, deletes can be undone for six seconds, old items can be cleaned up automatically
 - English and Korean UI (Settings > General). When a new version is out, a single quiet button appears in the rail
@@ -92,12 +93,14 @@ Ctrl + 3                       Vault. Create a master password the first time (i
 
 ---
 
-## Three drawers
+## Five drawers
 
 | Drawer | What goes in | Muscle memory |
 |---|---|---|
 | **Board** | Images, text, links and files as a card grid. Search, type filters, tags, pinning. | click = copy, drag = drop as file, `Delete` = remove (undoable) |
 | **Notes** | A Notepad replacement. Recency-sorted list instead of tabs, autosave instead of a save button. Each note is plain text or rich text (headings, images, highlighted code) and is saved as Markdown. Drop `.txt` or `.md` files to import. | `Ctrl+N` new note, `Ctrl+K` quick open |
+| **Calendar** | Month and week views. All-day and multi-day events, alerts before they start. Alerts missed while the app was closed show up at the next launch. | click an empty day = new event, `Ctrl+N` new event |
+| **Planner** | Seven columns, Monday to Sunday, plus a "No date" list. Unfinished to-dos stay on their day and are gathered under "Overdue". | drag = move to another day, `Ctrl+N` new to-do |
 | **Vault** | Passwords, API keys, certificate PINs. Each entry is encrypted whole; nothing is readable while locked, not even names. | "Copy" clears the clipboard after 30 s, locks after 5 min idle |
 
 More screenshots are in [docs/screenshots](docs/screenshots).
@@ -110,8 +113,9 @@ More screenshots are in [docs/screenshots](docs/screenshots).
 | `Ctrl+Alt+V` | Save clipboard now | Global |
 | `Ctrl+Alt+N` | New note | Global |
 | `Ctrl+1` `Ctrl+2` `Ctrl+3` | Board / Notes / Vault | App |
+| `Ctrl+4` `Ctrl+5` | Calendar / Planner | App |
 | `Ctrl+K` | Quick open | App |
-| `Ctrl+N` | New note (notes mode) | App |
+| `Ctrl+N` | New note / event / to-do (depends on the view) | App |
 | `Ctrl+V` | Paste clipboard as an item (board) | App |
 | `Ctrl+F` | Search | App |
 | `Ctrl+,` | Settings | App |
@@ -131,6 +135,7 @@ The three global shortcuts can be remapped in Settings.
     ├── index.json      item list and metadata
     ├── items\          originals (png, txt, pdf, ...)
     ├── thumbs\         thumbnails (up to 400px)
+    ├── planner.json    events and to-dos
     └── vault.json      the vault. ciphertext only
 ```
 

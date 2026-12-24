@@ -99,7 +99,7 @@ declare namespace Seorap {
   // ---------- 설정 ----------
   type CardSize = 'small' | 'medium' | 'large';
   type ClickAction = 'copy' | 'detail';
-  type Mode = 'board' | 'notes' | 'vault';
+  type Mode = 'board' | 'notes' | 'calendar' | 'planner' | 'vault';
   type ShortcutKey = 'toggle' | 'quickSave' | 'newNote';
   type NoteSort = 'recent' | 'manual';
   /** UI 언어. 'system' 은 OS 언어를 따른다 (한국어가 아니면 영어). */

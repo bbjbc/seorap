@@ -8,6 +8,9 @@ export function isTyping(): boolean {
   );
 }
 
+/** `ref={focusOnMount}`. 함수가 고정이라 다시 그릴 때마다 포커스를 뺏지 않는다. */
+export const focusOnMount = (el: HTMLElement | null): void => el?.focus();
+
 export function blurActive(): void {
   const a = document.activeElement;
   if (a instanceof HTMLElement) a.blur();

@@ -3,6 +3,7 @@
 import { boardScrollHandle } from '../features/board/actions';
 import { isNoteDrag } from '../features/notes/drag';
 import { flash } from '../features/overlays/actions';
+import { isTaskDrag } from '../features/plan/drag';
 import { api } from '../lib/api';
 import { t } from '../lib/i18n';
 import { useUiStore } from '../stores/ui';
@@ -11,7 +12,8 @@ let dragDepth = 0;
 /** 이 창 안에서 시작한 드래그 (편집기에서 글을 끌어 옮기는 것 등). 새로 저장할 것이 아니다. */
 let internal = false;
 
-const isInnerDrag = (dt: DataTransfer): boolean => internal || isNoteDrag(dt);
+const isInnerDrag = (dt: DataTransfer): boolean =>
+  internal || isNoteDrag(dt) || isTaskDrag(dt);
 
 function onDragStart(e: DragEvent): void {
   // 보드 카드는 브라우저 드래그를 막고 OS 드래그로 넘긴다. 그건 밖에서 온 것과 같다.

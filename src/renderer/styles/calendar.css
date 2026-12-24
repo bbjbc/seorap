@@ -1,0 +1,77 @@
+/* ===== 일정 색. 칩, 시간표 칸, 입력 창의 색 버튼이 함께 쓴다 ===== */
+.c-blue { --c: #7aa2ff; --c-bg: #23293d; --c-text: #d3dfff; }
+.c-pink { --c: #ff8fb1; --c-bg: #392630; --c-text: #ffd9e4; }
+.c-green { --c: #6fd39a; --c-bg: #20332a; --c-text: #cff3de; }
+.c-yellow { --c: #f5b342; --c-bg: #372d1b; --c-text: #ffe3b3; }
+
+.cal-chip {
+  display: block; min-width: 0; height: 18px; margin: 0 3px; padding: 0 5px; border: 0; border-radius: 5px;
+  position: relative; font-size: 11px; line-height: 18px; text-align: left;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: var(--c-bg); color: var(--c-text);
+}
+.cal-chip:hover { filter: brightness(1.25); }
+.cal-chip time { margin-right: 4px; opacity: .7; }
+.cal-chip.bar { font-weight: 500; }
+.cal-chip.from-prev { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.cal-chip.to-next { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.cal-chip.task { background: transparent; color: var(--text-2); padding-left: 2px; }
+.cal-chip.task:hover { background: var(--bg-3); }
+.cal-chip.task i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 3px; border: 1.5px solid var(--muted); vertical-align: -1px; }
+.cal-chip.task.done { color: var(--muted); text-decoration: line-through; }
+.cal-chip.task.done i { background: var(--green); border-color: var(--green); }
+.cal-chip:focus-visible, .mo-more:focus-visible, .wk-block:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* ===== 월 보기 ===== */
+.mo { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.mo-head { flex: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+.mo-head span { padding: 6px 9px; font-size: 11px; color: var(--muted); }
+.mo-head .sat { color: var(--blue); }
+.mo-head .sun { color: #ff7b7b; }
+.mo-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+/* 행 높이는 MonthGrid.tsx 의 HEAD_PX, ROW_PX 와 같아야 한다. */
+.mo-week {
+  flex: 1 1 0; min-height: 0; position: relative; overflow: hidden; border-bottom: 1px solid var(--line);
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: 26px; grid-auto-rows: 20px;
+}
+.mo-week:last-child { border-bottom: 0; }
+.mo-day { grid-row: 1; border-right: 1px solid var(--line); cursor: pointer; height: 100vh; }
+.mo-day:nth-child(7) { border-right: 0; }
+.mo-day:hover { background: rgba(255,255,255,.02); }
+.mo-day span { display: grid; place-items: center; width: 20px; height: 20px; margin: 4px; border-radius: 50%; font-size: 11px; color: var(--text-2); }
+.mo-day { display: flex; align-items: flex-start; min-width: 0; }
+.mo-day span { flex: none; }
+.mo-day.out span { color: #5c5c64; }
+.mo-day.today span { background: var(--accent); color: #1a1207; font-weight: 700; }
+.mo-more { position: relative; height: 18px; margin: 0 3px; padding: 0 5px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); font-size: 11px; text-align: left; white-space: nowrap; overflow: hidden; }
+.mo-more:hover { background: var(--bg-3); color: var(--text); }
+
+/* ===== 주 보기 ===== */
+.wk { flex: 1; min-height: 0; overflow-y: scroll; overflow-x: hidden; }
+.wk-top { position: sticky; top: 0; z-index: 3; background: var(--bg); border-bottom: 1px solid var(--line-2); }
+.wk-row { display: grid; grid-template-columns: 48px repeat(7, minmax(0, 1fr)); }
+.wk-head > div { padding: 6px 8px; font-size: 11px; color: var(--muted); border-left: 1px solid var(--line); }
+.wk-head b { display: block; font-size: 16px; font-weight: 600; color: var(--text); }
+.wk-head > div { min-width: 0; }
+.wk-head .today b { color: var(--accent); }
+.wk-allday { border-top: 1px solid var(--line); }
+.wk-allday > span { font-size: 10px; color: var(--muted); text-align: right; padding: 5px 6px 0 0; }
+.wk-lanes {
+  grid-column: 2 / -1; min-height: 26px; max-height: 126px; overflow-y: auto; padding: 3px 0; scrollbar-width: none;
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: 20px;
+}
+.wk-hours { position: relative; }
+.wk-hours span { position: absolute; right: 6px; transform: translateY(-50%); font-size: 10px; color: var(--muted); }
+.wk-day {
+  position: relative; border-left: 1px solid var(--line); cursor: pointer;
+  background: repeating-linear-gradient(to bottom, transparent 0 43px, var(--line) 43px 44px);
+}
+.wk-block {
+  position: absolute; border: 0; border-radius: 6px; padding: 3px 6px; overflow: hidden;
+  text-align: left; font-size: 11px; line-height: 1.3; background: var(--c-bg); color: var(--c-text);
+  display: flex; flex-direction: column; justify-content: flex-start; word-break: break-word;
+}
+.wk-block:hover { filter: brightness(1.2); }
+.wk-block small { white-space: nowrap; font-size: 10px; opacity: .7; }
+.wk-now { position: absolute; left: 0; right: 0; height: 2px; background: var(--accent); pointer-events: none; }
+.wk-now::before { content: ""; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }

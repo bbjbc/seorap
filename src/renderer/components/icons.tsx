@@ -23,6 +23,18 @@ export const IconNotes = (p: IconProps) => (
     <path d="M8 12h8M8 16h6" />
   </Svg>
 );
+export const IconCalendar = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+    <path d="M3.5 10h17M8 3v4M16 3v4" />
+  </Svg>
+);
+export const IconPlanner = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M9 4v16M15 4v16M5 9h2M11 9h2M17 9h2" />
+  </Svg>
+);
 export const IconVault = (p: IconProps) => (
   <Svg {...p}>
     <rect x="4" y="10" width="16" height="11" rx="2" />
@@ -108,6 +120,16 @@ export const IconTrash = (p: IconProps) => (
 export const IconClose = (p: IconProps) => (
   <Svg {...p}>
     <path d="M6 6l12 12M18 6 6 18" />
+  </Svg>
+);
+export const IconChevronLeft = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="m15 6-6 6 6 6" />
+  </Svg>
+);
+export const IconChevronRight = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="m9 6 6 6-6 6" />
   </Svg>
 );
 export const IconChevronUp = (p: IconProps) => (

@@ -2,19 +2,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { Modal } from '../../components/Modal';
-import { firstLineOf, fmtTime } from '../../lib/format';
+import { fmtTime, itemTitle } from '../../lib/format';
 import { useLang, useT } from '../../lib/i18n';
-import { type Item, useItemsStore } from '../../stores/items';
+import { useItemsStore } from '../../stores/items';
 import { useUiStore } from '../../stores/ui';
 import { openAny } from '../items/actions';
 
 const MAX_RESULTS = 40;
-
-function titleOf(it: Item, untitled: string): string {
-  if (it.type === 'link') return it.linkTitle ?? it.url ?? '';
-  if (it.type === 'text') return firstLineOf(it.text ?? '') || untitled;
-  return it.title || it.file || '';
-}
 
 export const SwitcherModal = () => {
   const t = useT();
@@ -106,7 +100,8 @@ export const SwitcherModal = () => {
           </div>
         ) : (
           results.map((it, i) => {
-            const title = titleOf(it, t('common.new_note'));
+            const title =
+              itemTitle(it) || (it.type === 'text' ? t('common.new_note') : '');
             const sub =
               it.type === 'text'
                 ? (it.text ?? '')

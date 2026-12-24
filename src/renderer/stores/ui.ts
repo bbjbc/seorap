@@ -1,5 +1,6 @@
 // 셸 수준 UI 상태: 모드, 모달, 플래시, 실행 취소, 배너, 새 버전.
 import { create } from 'zustand';
+import type { Draft } from '../features/plan/draft';
 import type { Item } from './items';
 
 export interface PromptField {
@@ -29,7 +30,13 @@ export interface PendingDelete {
   removed: Item[];
 }
 
-export type ModalKind = 'prompt' | 'detail' | 'switcher' | 'settings';
+export interface PlanForm {
+  /** 열 때마다 증가. 입력 창을 새로 마운트하는 key. */
+  seq: number;
+  draft: Draft;
+}
+
+export type ModalKind = 'prompt' | 'detail' | 'switcher' | 'plan' | 'settings';
 
 interface UiState {
   mode: Seorap.Mode;
@@ -41,6 +48,7 @@ interface UiState {
   switcherOpen: boolean;
   switcherQuery: string;
   prompt: PromptRequest | null;
+  planForm: PlanForm | null;
 
   flash: { text: string; seq: number } | null;
   pendingDelete: PendingDelete | null;
@@ -58,6 +66,7 @@ interface UiState {
   setSwitcherOpen: (open: boolean) => void;
   setSwitcherQuery: (q: string) => void;
   setPrompt: (p: PromptRequest | null) => void;
+  setPlanForm: (f: PlanForm | null) => void;
   showFlash: (text: string) => void;
   setPendingDelete: (p: PendingDelete | null) => void;
   setNudge: (visible: boolean) => void;
@@ -73,6 +82,7 @@ export const useUiStore = create<UiState>()((set) => ({
   switcherOpen: false,
   switcherQuery: '',
   prompt: null,
+  planForm: null,
   flash: null,
   pendingDelete: null,
   nudgeVisible: false,
@@ -89,6 +99,7 @@ export const useUiStore = create<UiState>()((set) => ({
     set(switcherOpen ? { switcherOpen, switcherQuery: '' } : { switcherOpen }),
   setSwitcherQuery: (switcherQuery) => set({ switcherQuery }),
   setPrompt: (prompt) => set({ prompt }),
+  setPlanForm: (planForm) => set({ planForm }),
   showFlash: (text) =>
     set((s) => ({ flash: { text, seq: (s.flash?.seq ?? 0) + 1 } })),
   setPendingDelete: (pendingDelete) => set({ pendingDelete }),
@@ -106,6 +117,7 @@ export function topModal(s: UiState = useUiStore.getState()): ModalKind | null {
   if (s.prompt) return 'prompt';
   if (s.detailId) return 'detail';
   if (s.switcherOpen) return 'switcher';
+  if (s.planForm) return 'plan';
   if (s.settingsOpen) return 'settings';
   return null;
 }

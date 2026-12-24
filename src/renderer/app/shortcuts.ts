@@ -15,6 +15,7 @@ import {
 } from '../features/notes/actions';
 import { closeFind, findStep, openFind } from '../features/notes/find';
 import { editorHandle, noteSearchHandle } from '../features/notes/handles';
+import { closeForm, openNew } from '../features/plan/actions';
 import { cancelPrompt } from '../features/prompt/actions';
 import { openSettings } from '../features/settings/actions';
 import { grabClipboard, setMode } from '../features/shell/actions';
@@ -24,6 +25,15 @@ import { blurActive, isTyping } from '../lib/dom';
 import { useBoardStore } from '../stores/board';
 import { useNotesStore } from '../stores/notes';
 import { topModal, useUiStore } from '../stores/ui';
+
+// 금고는 예전부터 Ctrl+3 이라 그대로 두고, 뒤에 생긴 화면이 4와 5를 쓴다.
+const MODE_KEYS: Partial<Record<string, Seorap.Mode>> = {
+  '1': 'board',
+  '2': 'notes',
+  '3': 'vault',
+  '4': 'calendar',
+  '5': 'planner',
+};
 
 function closeTopModal(): void {
   const ui = useUiStore.getState();
@@ -36,6 +46,9 @@ function closeTopModal(): void {
       break;
     case 'switcher':
       ui.setSwitcherOpen(false);
+      break;
+    case 'plan':
+      closeForm();
       break;
     case 'settings':
       ui.setSettingsOpen(false);
@@ -74,15 +87,25 @@ function onKeyDown(e: KeyboardEvent): void {
     ui.setSwitcherOpen(true);
     return;
   }
-  if (mod && (e.key === '1' || e.key === '2' || e.key === '3')) {
+  const target = mod ? MODE_KEYS[e.key] : undefined;
+  if (target) {
     e.preventDefault();
-    setMode(e.key === '1' ? 'board' : e.key === '2' ? 'notes' : 'vault');
+    setMode(target);
     return;
   }
   if (mod && e.key === 'n' && ui.mode === 'notes') {
     e.preventDefault();
     showNoteSidebar();
     void newNote();
+    return;
+  }
+  if (
+    mod &&
+    e.key === 'n' &&
+    (ui.mode === 'calendar' || ui.mode === 'planner')
+  ) {
+    e.preventDefault();
+    openNew(ui.mode === 'calendar' ? 'event' : 'task');
     return;
   }
   if (mod && e.key === '\\' && ui.mode === 'notes') {
@@ -101,7 +124,7 @@ function onKeyDown(e: KeyboardEvent): void {
         showNoteSidebar();
         noteSearchHandle.get()?.focus();
       }
-    } else vaultSearchHandle.get()?.focus();
+    } else if (ui.mode === 'vault') vaultSearchHandle.get()?.focus();
     return;
   }
   if (

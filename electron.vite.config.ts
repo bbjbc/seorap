@@ -36,6 +36,10 @@ export default defineConfig({
           'dev-functional': resolve(__dirname, 'scripts/dev-functional.ts'),
           'debug-shots': resolve(__dirname, 'scripts/debug-shots.ts'),
           'gen-icons': resolve(__dirname, 'scripts/gen-icons.ts'),
+          'planner-functional': resolve(
+            __dirname,
+            'scripts/planner-functional.ts',
+          ),
           'quit-save': resolve(__dirname, 'scripts/quit-save.ts'),
           'run-tests': resolve(__dirname, 'scripts/run-tests.ts'),
         },

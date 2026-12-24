@@ -37,6 +37,7 @@
 - `Ctrl+Alt+V`: 어느 앱에서든 클립보드 내용(이미지, 텍스트, 링크, 파일)을 저장합니다. 창은 뜨지 않고 우하단에 알림만 표시됩니다.
 - 보드: 카드를 클릭하면 클립보드에 복사되고, 다른 앱으로 드래그하면 파일로 들어갑니다.
 - 메모: 저장 버튼이 없습니다. 입력을 멈추면 저장되고, `Ctrl+K`로 본문을 검색해 바로 열 수 있습니다. `Ctrl+F`는 열린 메모 안에서 찾고, 리스트는 끌어서 순서를 바꿀 수 있습니다.
+- 캘린더와 주간 플래너: 일정(여러 날 일정 포함)과 할 일을 적고 우하단 알림을 받습니다. 메모나 보드 카드를 연결할 수 있습니다. 외부 캘린더와는 연동하지 않습니다.
 - 금고: 마스터 비밀번호로 잠급니다. scrypt + AES-256-GCM, 자동 잠금, 복사한 비밀번호는 30초 후 클립보드에서 삭제됩니다.
 - 같은 내용은 해시로 걸러 한 번만 저장하고, 삭제는 6초 안에 되돌릴 수 있습니다. 오래된 항목 자동 정리 옵션도 있습니다.
 - 한국어·영어 UI (설정 > 일반). 새 버전이 나오면 왼쪽 레일에 조용히 버튼 하나만 뜹니다.
@@ -92,12 +93,14 @@ Ctrl + 3                       금고. 처음에 마스터 비밀번호를 만�
 
 ---
 
-## 세 가지 공간
+## 다섯 가지 공간
 
 | 공간 | 내용 | 주요 동작 |
 |---|---|---|
 | **보드** | 이미지, 텍스트, 링크, 파일을 카드 격자로 표시. 검색, 타입 필터, 태그, 고정 | 클릭 = 복사, 드래그 = 파일 드롭, `Delete` = 삭제(되돌리기 가능) |
 | **메모** | 메모장 대체. 탭 대신 최근 수정 순 목록, 저장 버튼 대신 자동 저장. 메모마다 순수 텍스트와 서식 편집(제목·이미지·코드 강조) 중 고를 수 있고 마크다운으로 저장됨. `.txt`나 `.md` 파일을 드롭하면 메모로 가져옴 | `Ctrl+N` 새 메모, `Ctrl+K` 빠른 찾기 |
+| **캘린더** | 월 보기와 주 보기. 하루 종일 일정과 여러 날 일정, 시작 전 알림. 앱이 꺼져 있는 동안 놓친 알림은 다음 실행 때 표시 | 빈 날짜 클릭 = 일정 추가, `Ctrl+N` 새 일정 |
+| **플래너** | 월~일 일곱 칸과 "날짜 미정" 목록. 못 끝낸 할 일은 원래 날짜에 남고 "밀린 할 일"에 모임 | 드래그 = 날짜 이동, `Ctrl+N` 새 할 일 |
 | **금고** | 비밀번호, API 키, 인증서 비밀번호. 항목 전체를 암호화해서 저장하며 잠긴 상태에서는 이름도 보이지 않음 | "복사" 후 30초 뒤 클립보드 삭제, 5분 미사용 시 잠금 |
 
 다른 화면은 [docs/screenshots](docs/screenshots)에 있습니다.
@@ -110,8 +113,9 @@ Ctrl + 3                       금고. 처음에 마스터 비밀번호를 만�
 | `Ctrl+Alt+V` | 클립보드 내용 저장 | 전역 |
 | `Ctrl+Alt+N` | 새 메모 | 전역 |
 | `Ctrl+1` `Ctrl+2` `Ctrl+3` | 보드 / 메모 / 금고 | 앱 |
+| `Ctrl+4` `Ctrl+5` | 캘린더 / 플래너 | 앱 |
 | `Ctrl+K` | 빠른 찾기 | 앱 |
-| `Ctrl+N` | 새 메모 (메모 모드) | 앱 |
+| `Ctrl+N` | 새 메모 / 일정 / 할 일 (지금 화면에 따라) | 앱 |
 | `Ctrl+V` | 클립보드 붙여 저장 (보드) | 앱 |
 | `Ctrl+F` | 검색 | 앱 |
 | `Ctrl+,` | 설정 | 앱 |
@@ -131,6 +135,7 @@ Ctrl + 3                       금고. 처음에 마스터 비밀번호를 만�
     ├── index.json      항목 목록과 메타데이터
     ├── items\          원본 (png, txt, pdf ...)
     ├── thumbs\         썸네일 (최대 400px)
+    ├── planner.json    일정과 할 일
     └── vault.json      금고 (암호문만 저장)
 ```
 
@@ -177,17 +182,17 @@ npm run icons      # assets/icon.svg → icon.png / icon.ico
 Electron 44 + React 19 + TypeScript(strict), [electron-vite](https://electron-vite.org)로 빌드합니다. 포맷·import 정렬·타입이 필요 없는 린트는 [Biome](https://biomejs.dev)가 맡고, ESLint에는 `any`와 처리하지 않은 프로미스를 막는 타입 인지 규칙과 React Compiler 규칙만 남겼습니다. 공유 타입은 전역 `Seorap` 네임스페이스([`src/shared/types.d.ts`](src/shared/types.d.ts))에 있고, IPC는 채널 이름 → 인자, 결과 타입 맵으로 정의되어 있어 메인과 preload가 어긋나면 컴파일 에러가 납니다. 렌더러는 상태를 작은 Zustand 스토어에, 부수 효과를 기능별 `actions.ts`에, 화면을 화살표 함수 컴포넌트에 둡니다. 메인 프로세스는 바뀌지 않았습니다.
 
 ```
-src/shared/             types.d.ts(항목, 설정, IPC 채널, API), locales.ts(한/영 문자열)
-src/main/               main.ts(창, 트레이, 단축키, IPC), store.ts, vault.ts, clipboard.ts, settings.ts
-src/preload/            index.ts(메인 창의 window.scrap), toast.ts(알림 창)
+src/shared/             types.d.ts(항목, 설정, IPC 채널, API), locales.ts(한/영 문자열), plan.ts(날짜 계산)
+src/main/               main.ts(창, 트레이, 단축키, IPC), store.ts, planner.ts, reminders.ts, vault.ts, clipboard.ts, settings.ts
+src/preload/            index.ts(메인 창의 window.scrap), toast.ts(저장 알림 창), reminder.ts(일정 알림 창)
 src/renderer/           React 앱
   app/                  셸, 부팅 순서, IPC 구독, 전역 단축키, 드롭 처리, 디버그 훅
-  stores/               Zustand 스토어: items, settings, ui, board, notes, vault
-  features/             board, notes, vault, settings, detail, switcher, prompt, overlays, nudge, update
+  stores/               Zustand 스토어: items, settings, ui, board, notes, planner, vault
+  features/             board, notes, calendar, planner, plan(입력 창과 배치 계산), vault, settings, detail, switcher, prompt, overlays, nudge, update
   components/           공용 표현 조각 (아이콘, Modal, SearchBox, TagList, SegControl, RichText)
   lib/                  api, i18n 훅, 포맷 함수, DOM 핸들
   styles/               영역별로 나눈 전역 CSS
-  toast/                우하단 알림 창 (일반 TS)
+  toast/ reminder/      우하단 저장 알림, 일정 알림 창 (일반 TS)
 tests/unit/main/        메인 프로세스 로직: 저장소, 금고, 설정, 업데이트, 클립보드, scrap:// 경로, i18n
 tests/unit/renderer/    렌더러 로직: 문자열 서식, 목록 셀렉터, 찾기, 스토어, 단축키
 scripts/                테스트, 아이콘, 캡처 도구 (main 과 함께 번들)

@@ -1,0 +1,125 @@
+// 월 보기. 한 주가 한 줄이고, 여러 날 일정은 그 줄을 가로지르는 막대가 된다.
+import { useEffect, useRef, useState } from 'react';
+import { weekdayName } from '../../lib/format';
+import { useLang, useT } from '../../lib/i18n';
+import { usePlannerStore } from '../../stores/planner';
+import { openNew } from '../plan/actions';
+import {
+  fitSegments,
+  monthWeeks,
+  weekDays,
+  weekSegments,
+} from '../plan/layout';
+import { Chip } from './Chip';
+
+// calendar.css 의 .mo-week 행 높이와 같아야 한다.
+const HEAD_PX = 26;
+const ROW_PX = 20;
+
+export const MonthGrid = ({ day, today }: { day: string; today: string }) => {
+  const lang = useLang();
+  const weeks = monthWeeks(day);
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [height, setHeight] = useState(0);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setHeight(el.clientHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const rows = Math.max(
+    1,
+    Math.floor((height / weeks.length - HEAD_PX) / ROW_PX),
+  );
+
+  return (
+    <div className="mo">
+      <div className="mo-head">
+        {weekDays(weeks[0] ?? day).map((d, i) => (
+          <span key={d} className={i === 5 ? 'sat' : i === 6 ? 'sun' : ''}>
+            {weekdayName(d, lang)}
+          </span>
+        ))}
+      </div>
+      <div className="mo-body" ref={ref}>
+        {height > 0 &&
+          weeks.map((w) => (
+            <MonthWeek
+              key={w}
+              monday={w}
+              month={day.slice(0, 7)}
+              today={today}
+              rows={rows}
+            />
+          ))}
+      </div>
+    </div>
+  );
+};
+
+const MonthWeek = ({
+  monday,
+  month,
+  today,
+  rows,
+}: {
+  monday: string;
+  month: string;
+  today: string;
+  rows: number;
+}) => {
+  const t = useT();
+  const events = usePlannerStore((s) => s.events);
+  const tasks = usePlannerStore((s) => s.tasks);
+  const { shown, hidden } = fitSegments(
+    weekSegments(monday, events, tasks),
+    rows,
+  );
+  const showWeek = (d: string): void => {
+    const s = usePlannerStore.getState();
+    s.setCalendarDay(d);
+    s.setView('week');
+  };
+
+  return (
+    <div className="mo-week">
+      {weekDays(monday).map((d, i) => {
+        const cls = [
+          'mo-day',
+          d.startsWith(month) ? '' : 'out',
+          d === today ? 'today' : '',
+        ];
+        return (
+          <div
+            key={d}
+            className={cls.filter(Boolean).join(' ')}
+            style={{ gridColumn: i + 1 }}
+            data-day={d}
+            onClick={() => openNew('event', { day: d })}
+          >
+            <span>{Number(d.slice(8))}</span>
+          </div>
+        );
+      })}
+      {shown.map((s) => (
+        <Chip key={s.key} seg={s} row={2} />
+      ))}
+      {weekDays(monday).map((d, i) =>
+        hidden[i] ? (
+          <button
+            key={d}
+            type="button"
+            className="mo-more"
+            style={{ gridColumn: i + 1, gridRow: rows + 1 }}
+            onClick={() => showWeek(d)}
+          >
+            {t('plan.more', { n: hidden[i] })}
+          </button>
+        ) : null,
+      )}
+    </div>
+  );
+};

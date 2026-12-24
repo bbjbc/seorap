@@ -14,6 +14,7 @@ import {
 import { editorHandle } from '../features/notes/handles';
 import { evaluateStarNudge } from '../features/nudge/actions';
 import { flash } from '../features/overlays/actions';
+import { openRef } from '../features/plan/actions';
 import { promptRename, promptTags } from '../features/prompt/item-prompts';
 import { openSettings } from '../features/settings/actions';
 import { setMode } from '../features/shell/actions';
@@ -27,6 +28,7 @@ import { api } from '../lib/api';
 import { useBoardStore } from '../stores/board';
 import { findItem, useItemsStore } from '../stores/items';
 import { useNotesStore } from '../stores/notes';
+import { usePlannerStore } from '../stores/planner';
 import { useSettingsStore } from '../stores/settings';
 import { useUiStore } from '../stores/ui';
 
@@ -133,6 +135,8 @@ export function subscribeIpc(): () => void {
     api.onSettingsChanged((s) => useSettingsStore.getState().apply(s)),
     api.vault.onLocked(({ reason }) => onVaultLocked(reason)),
     api.onUpdateAvailable(showUpdate),
+    api.planner.onChanged((d) => usePlannerStore.getState().setData(d)),
+    api.planner.onOpen(openRef),
   ];
   return () => {
     for (const off of offs) off();

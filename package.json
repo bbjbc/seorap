@@ -75,7 +75,7 @@
     },
     "files": [
       "out/**/*",
-      "!out/main/{dev-functional,debug-shots,gen-icons,quit-save,run-tests}.js",
+      "!out/main/{dev-functional,debug-shots,gen-icons,planner-functional,quit-save,run-tests}.js",
       "assets/icon.ico",
       "assets/icon.png",
       "package.json"

@@ -2,9 +2,11 @@
 import iconUrl from '../../../../assets/icon.png';
 import {
   IconBoard,
+  IconCalendar,
   IconClipboard,
   IconDownload,
   IconNotes,
+  IconPlanner,
   IconSettings,
   IconVault,
 } from '../../components/icons';
@@ -27,6 +29,18 @@ const MODES = [
     Icon: IconNotes,
     label: 'rail.notes',
     title: 'rail.notes_title',
+  },
+  {
+    mode: 'calendar',
+    Icon: IconCalendar,
+    label: 'rail.calendar',
+    title: 'rail.calendar_title',
+  },
+  {
+    mode: 'planner',
+    Icon: IconPlanner,
+    label: 'rail.planner',
+    title: 'rail.planner_title',
   },
   {
     mode: 'vault',

@@ -26,3 +26,5 @@
 .rail-btn.update { color: var(--accent); }
 .rail-btn.update:hover { background: var(--accent-soft); color: var(--accent); }
 .rail-spacer { flex: 1; }
+/* 창을 가장 낮게 줄여도 설정 버튼까지 들어가게 한다. */
+@media (max-height: 560px) { .rail-btn { height: 46px; } .rail-btn.active::before { top: 11px; } }

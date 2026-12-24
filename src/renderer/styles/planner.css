@@ -1,0 +1,81 @@
+/* ===== 주간 플래너 ===== */
+.pl { flex: 1; min-height: 0; display: flex; }
+.pl-side { width: 220px; flex: none; min-height: 0; display: flex; flex-direction: column; background: var(--bg-2); border-right: 1px solid var(--line); }
+@media (max-width: 960px) { .pl-side { width: 160px; } }
+.pl-side h4 { margin: 0; padding: 12px 12px 4px; font-size: 12px; font-weight: 600; color: var(--text-2); display: flex; justify-content: space-between; }
+.pl-side h4 span { color: var(--muted); font-weight: 400; }
+.pl-overdue { flex: none; max-height: 45%; display: flex; flex-direction: column; border-bottom: 1px solid var(--line); }
+.pl-overdue h4 { color: #ffb4b4; }
+/* 창이 좁으면 칸을 더 줄이지 않고 옆으로 스크롤한다. */
+.pl-days { flex: 1; min-width: 0; overflow-x: auto; display: grid; grid-template-columns: repeat(7, minmax(112px, 1fr)); grid-template-rows: minmax(0, 1fr); }
+.pl-day { min-width: 0; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--line); }
+.pl-day:last-child { border-right: 0; }
+.pl-day.today { background: linear-gradient(to bottom, var(--accent-soft), transparent 120px); }
+.pl-day header { padding: 10px 10px 8px; border-bottom: 1px solid var(--line); font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.pl-day header b { display: block; font-size: 18px; font-weight: 600; color: var(--text); }
+.pl-day header b { overflow: hidden; text-overflow: ellipsis; }
+.pl-day.today header b { color: var(--accent); }
+.pl-progress { height: 3px; margin-top: 6px; border-radius: 3px; background: var(--bg-4); overflow: hidden; }
+.pl-progress i { display: block; height: 100%; background: var(--green); transition: width .2s; }
+
+.pl-list { flex: 1; min-height: 0; display: flex; flex-direction: column; border-radius: 8px; }
+.pl-list.over { background: rgba(245,179,66,.06); outline: 1px dashed var(--accent); outline-offset: -3px; }
+.pl-cards { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+.pl-task {
+  flex: none; display: flex; align-items: flex-start; gap: 7px; padding: 6px 7px; border-radius: 8px;
+  background: var(--bg-3); border: 1px solid var(--line); font-size: 12px; line-height: 1.35; cursor: pointer;
+}
+.pl-task:hover { border-color: var(--line-2); }
+.pl-task.dragging { opacity: .4; }
+.pl-task input { flex: none; width: 14px; height: 14px; margin: 1px 0 0; accent-color: var(--green); color-scheme: dark; cursor: pointer; }
+.pl-text { flex: 1; min-width: 0; }
+.pl-title { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; line-height: inherit; overflow-wrap: anywhere; }
+.pl-task.done .pl-title { color: var(--muted); text-decoration: line-through; }
+.pl-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.pl-tags > * { max-width: 100%; padding: 1px 5px; border: 0; border-radius: 4px; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--bg-4); color: var(--text-2); }
+.pl-tags .late { background: var(--danger-soft); color: #ffb4b4; }
+.pl-tags .alarm { background: var(--accent-soft); color: var(--accent); }
+.pl-tags .link { background: var(--blue-soft); color: #c8d6ff; }
+.pl-tags .link:hover { text-decoration: underline; }
+.pl-add {
+  flex: none; min-width: 0; height: 28px; margin: 2px 6px 8px; padding: 0 8px; border-radius: 8px; border: 1px dashed var(--line-2);
+  background: transparent; color: var(--muted); font-size: 12px; text-align: left; outline: 0;
+}
+.pl-add:hover { color: var(--text); border-color: var(--muted); }
+input.pl-add { border: 1px solid var(--accent); background: var(--bg-3); color: var(--text); }
+
+/* ===== 일정·할 일 입력 창 ===== */
+.plan-card { width: min(480px, 100%); }
+.plan-card form { min-height: 0; display: flex; flex-direction: column; }
+.pf-head { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 32px; padding: 16px 16px 0 20px; }
+.pf-head h3 { margin: 0; font-size: 15px; }
+.pf-body { min-height: 0; overflow-y: auto; padding: 14px 20px 16px; }
+.pf-body input:not([type="checkbox"]) {
+  height: 34px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--bg-3);
+  outline: 0; color-scheme: dark;
+}
+.pf-body input:not([type="checkbox"]):focus { border-color: var(--accent); }
+.pf-body input.pf-title { width: 100%; height: 42px; padding: 0 12px; font-size: 15px; }
+.pf-grid { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px 0; margin-top: 14px; }
+.pf-grid > label, .pf-grid > span { line-height: 34px; font-size: 12px; color: var(--muted); }
+.pf-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 34px; font-size: 12px; }
+.pf-check { display: flex; align-items: center; gap: 6px; color: var(--text-2); cursor: pointer; }
+.pf-check input { margin: 0; accent-color: var(--accent); color-scheme: dark; }
+.pf-opt { height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line-2); background: transparent; color: var(--text-2); font-size: 12px; }
+.pf-opt:hover { background: var(--bg-3); }
+.pf-opt.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.pf-color { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: var(--c); }
+.pf-color.active { box-shadow: 0 0 0 2px var(--bg-2), 0 0 0 4px var(--text); }
+.pf-body button:focus-visible, .pl-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pf-link { display: flex; align-items: center; min-width: 0; max-width: 100%; height: 28px; padding: 0 4px 0 10px; border-radius: 8px; background: var(--blue-soft); }
+.pf-link-open { min-width: 0; padding: 0; border: 0; background: none; color: #c8d6ff; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pf-link-open:hover:enabled { text-decoration: underline; }
+.pf-link-open:disabled { color: var(--muted); cursor: default; }
+.pf-picker { margin-top: 6px; padding: 6px; border: 1px solid var(--line-2); border-radius: 10px; }
+.pf-picker input { width: 100%; }
+.pf-results { max-height: 150px; margin-top: 4px; overflow-y: auto; }
+.pf-results button { display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: 7px; background: transparent; font-size: 12px; text-align: left; }
+.pf-results button:hover, .pf-results button:focus-visible { background: var(--bg-4); }
+.pf-results small { flex: none; width: 42px; color: var(--muted); }
+.pf-results span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pf-results .hint { margin: 6px 8px; }

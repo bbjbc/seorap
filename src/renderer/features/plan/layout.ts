@@ -1,0 +1,179 @@
+// 일정과 할 일을 캘린더 어디에 놓을지 정한다. DOM 을 모르는 순수 함수라 단위 테스트가 직접 훑는다.
+import {
+  addDays,
+  DAY_MIN,
+  daysBetween,
+  isBar,
+  lastDayOf,
+  mondayOf,
+  spanOf,
+  toMin,
+} from '../../../shared/plan';
+
+/** 한 주 안에서 며칠을 차지하는 칸 하나. lane 은 위에서 몇 번째 줄인지. */
+export interface Segment {
+  key: string;
+  event?: Seorap.PlanEvent;
+  task?: Seorap.PlanTask;
+  bar: boolean;
+  /** 0(월) ~ 6(일) */
+  from: number;
+  days: number;
+  lane: number;
+  /** 앞 주에서 이어지거나 다음 주로 이어지는 막대 */
+  fromPrev: boolean;
+  toNext: boolean;
+}
+
+export const weekDays = (monday: string): string[] =>
+  Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+
+/** 그 달을 덮는 주들의 월요일 (4~6개) */
+export function monthWeeks(day: string): string[] {
+  const month = day.slice(0, 7);
+  const out: string[] = [];
+  let w = mondayOf(`${month}-01`);
+  do {
+    out.push(w);
+    w = addDays(w, 7);
+  } while (w.startsWith(month));
+  return out;
+}
+
+/** 여러 날 막대 → 시간 순 일정 → 할 일 차례로, 비어 있는 가장 윗줄에 놓는다. */
+export function weekSegments(
+  monday: string,
+  events: readonly Seorap.PlanEvent[],
+  tasks: readonly Seorap.PlanTask[],
+): Segment[] {
+  const clip = (first: string, last: string) => {
+    const a = daysBetween(monday, first);
+    const b = daysBetween(monday, last);
+    if (b < 0 || a > 6) return null;
+    const from = Math.max(a, 0);
+    return {
+      from,
+      days: Math.min(b, 6) - from + 1,
+      fromPrev: a < 0,
+      toNext: b > 6,
+    };
+  };
+  const bars: Omit<Segment, 'lane'>[] = [];
+  const timed: Omit<Segment, 'lane'>[] = [];
+  // 날짜 문자열 비교로 이 주의 일정만 먼저 고른다. 전부 계산하면 일정이 수천 개일 때 화면이 버벅인다.
+  const sunday = addDays(monday, 6);
+  const sorted = events
+    .filter((e) => e.start <= sunday && e.end >= monday)
+    .map((e) => ({ e, ...spanOf(e) }))
+    .sort((a, b) => a.from - b.from || b.to - a.to);
+  for (const { e } of sorted) {
+    const bar = isBar(e);
+    const pos = clip(e.start, bar ? lastDayOf(e) : e.start);
+    if (pos)
+      (bar ? bars : timed).push({
+        key: `event:${e.id}`,
+        event: e,
+        bar,
+        ...pos,
+      });
+  }
+  const todo: Omit<Segment, 'lane'>[] = [];
+  for (const t of tasks) {
+    if (!t.day || t.day < monday || t.day > sunday) continue;
+    const pos = clip(t.day, t.day);
+    if (pos) todo.push({ key: `task:${t.id}`, task: t, bar: false, ...pos });
+  }
+  const taken: boolean[][] = [];
+  return [...bars, ...timed, ...todo].map((s) => {
+    const cols = Array.from({ length: s.days }, (_, i) => s.from + i);
+    let lane = 0;
+    while (cols.some((c) => taken[lane]?.[c])) lane++;
+    const row = taken[lane] ?? [];
+    taken[lane] = row;
+    for (const c of cols) row[c] = true;
+    return { ...s, lane };
+  });
+}
+
+/**
+ * 칸 높이에 rows 줄만 들어갈 때 무엇을 보여 줄지. 넘치는 날은 마지막 줄을 "+n개 더"에 내준다.
+ * hidden[요일] 이 그 n 이다.
+ */
+export function fitSegments(
+  segments: readonly Segment[],
+  rows: number,
+): { shown: Segment[]; hidden: number[] } {
+  const daysOf = (s: Segment): number[] =>
+    Array.from({ length: s.days }, (_, i) => s.from + i);
+  const overflow = new Set(
+    segments.filter((s) => s.lane >= rows).flatMap(daysOf),
+  );
+  const hidden = Array.from({ length: 7 }, () => 0);
+  const shown = segments.filter((s) => {
+    const ok =
+      s.lane < rows - 1 ||
+      (s.lane === rows - 1 && !daysOf(s).some((d) => overflow.has(d)));
+    if (!ok) for (const d of daysOf(s)) hidden[d] = (hidden[d] ?? 0) + 1;
+    return ok;
+  });
+  return { shown, hidden };
+}
+
+/** 하루 시간표의 칸. top·height 는 분, col/cols 는 겹친 일정끼리 나눠 쓰는 자리. */
+export interface Block {
+  event: Seorap.PlanEvent;
+  top: number;
+  height: number;
+  col: number;
+  cols: number;
+}
+
+/** 너무 짧은 일정도 제목 한 줄은 보이게 한다. 겹침도 이 길이로 따진다. */
+const MIN_BLOCK = 30;
+
+export function dayBlocks(
+  day: string,
+  events: readonly Seorap.PlanEvent[],
+): Block[] {
+  const base = toMin(day);
+  const blocks: Block[] = [];
+  for (const event of events) {
+    if (event.start > day || event.end < day || isBar(event)) continue;
+    const { from, to } = spanOf(event);
+    const start = Math.max(from - base, 0);
+    const end = Math.min(to - base, DAY_MIN);
+    if (end <= start) continue;
+    const height = Math.max(end - start, MIN_BLOCK);
+    const top = Math.min(start, DAY_MIN - height);
+    blocks.push({ event, top, height, col: 0, cols: 1 });
+  }
+  blocks.sort((a, b) => a.top - b.top || b.height - a.height);
+  // 서로 이어서 겹치는 일정들을 한 묶음으로 보고, 묶음 안에서 칸을 나눈다.
+  let group: Block[] = [];
+  let groupEnd = -1;
+  const close = (): void => {
+    const cols = Math.max(0, ...group.map((b) => b.col)) + 1;
+    for (const b of group) b.cols = cols;
+    group = [];
+  };
+  for (const b of blocks) {
+    if (b.top >= groupEnd) close();
+    const busy = new Set(
+      group.filter((g) => g.top + g.height > b.top).map((g) => g.col),
+    );
+    while (busy.has(b.col)) b.col++;
+    group.push(b);
+    groupEnd = Math.max(groupEnd, b.top + b.height);
+  }
+  close();
+  return blocks;
+}
+
+/** 지난 날짜에 못 끝낸 할 일. 오래된 것부터. */
+export const overdueTasks = (
+  tasks: readonly Seorap.PlanTask[],
+  today: string,
+): Seorap.PlanTask[] =>
+  tasks
+    .filter((t) => t.day !== null && t.day < today && !t.done)
+    .sort((a, b) => (a.day ?? '').localeCompare(b.day ?? ''));

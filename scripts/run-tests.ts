@@ -48,6 +48,7 @@ function checkQuit(dir: string): boolean {
 const quitDir = path.join(tmp, 'quit');
 const passed = [
   launch('dev-functional.js', path.join(tmp, 'main')) === 0,
+  launch('planner-functional.js', path.join(tmp, 'planner')) === 0,
   launch('quit-save.js', quitDir) === 0 && checkQuit(quitDir),
 ].every(Boolean);
 

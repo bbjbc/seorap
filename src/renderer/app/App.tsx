@@ -1,14 +1,17 @@
-// 셸: 레일 + 세 뷰(항상 마운트, hidden 으로 전환) + 오버레이 + 모달.
+// 셸: 레일 + 다섯 뷰(항상 마운트, hidden 으로 전환) + 오버레이 + 모달.
 // 이벤트 구독·전역 단축키·부팅은 main.tsx 가 한 번 설치한다. 여기서는 문서 수준 속성만 설정에 맞춘다.
 import { useEffect } from 'react';
 import { lookup } from '../../shared/locales';
 import { BoardView } from '../features/board/BoardView';
+import { CalendarView } from '../features/calendar/CalendarView';
 import { DetailModal } from '../features/detail/DetailModal';
 import { NotesView } from '../features/notes/NotesView';
 import { StarNudge } from '../features/nudge/StarNudge';
 import { DropOverlay } from '../features/overlays/DropOverlay';
 import { Flash } from '../features/overlays/Flash';
 import { UndoBar } from '../features/overlays/UndoBar';
+import { PlanModal } from '../features/plan/PlanModal';
+import { PlannerView } from '../features/planner/PlannerView';
 import { PromptModal } from '../features/prompt/PromptModal';
 import { SettingsModal } from '../features/settings/SettingsModal';
 import { Rail } from '../features/shell/Rail';
@@ -47,6 +50,8 @@ export const App = () => {
         <Rail />
         <BoardView />
         <NotesView />
+        <CalendarView />
+        <PlannerView />
         <VaultView />
       </div>
       <DropOverlay />
@@ -56,6 +61,7 @@ export const App = () => {
       <SwitcherModal />
       <DetailModal />
       <SettingsModal />
+      <PlanModal />
       <PromptModal />
     </>
   );

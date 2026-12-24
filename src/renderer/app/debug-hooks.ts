@@ -30,6 +30,7 @@ function closeAllModals(): void {
   ui.closeDetail();
   ui.setSettingsOpen(false);
   ui.setSwitcherOpen(false);
+  ui.setPlanForm(null);
 }
 
 export function installDebugHooks(): void {

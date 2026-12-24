@@ -1,5 +1,6 @@
 // 시각·크기·URL 표시용 순수 함수. 언어에 따라 달라지는 것은 lang 을 받는다.
 import { type Lang, lookup } from '../../shared/locales';
+import { addDays } from '../../shared/plan';
 
 export const monthName = (
   d: Date,
@@ -58,6 +59,47 @@ export function hostOf(url: string | undefined): string {
 
 export const firstLineOf = (text: string): string =>
   (text.trim().split('\n')[0] ?? '').trim();
+
+/** 목록에 보일 항목 이름. 정할 수 없으면 빈 문자열. */
+export function itemTitle(it: Seorap.Item): string {
+  if (it.type === 'link') return it.linkTitle || it.url || '';
+  if (it.type === 'text') return firstLineOf(it.text ?? '');
+  return it.title || it.file || '';
+}
+
+// ---------- 캘린더 ('YYYY-MM-DD') ----------
+const localeOf = (lang: Lang): string => (lang === 'ko' ? 'ko-KR' : 'en-US');
+const dateOf = (day: string): Date => new Date(`${day}T00:00:00`);
+
+export const weekdayName = (day: string, lang: Lang): string =>
+  new Intl.DateTimeFormat(localeOf(lang), { weekday: 'short' }).format(
+    dateOf(day),
+  );
+
+export function fmtDay(day: string, lang: Lang): string {
+  const d = dateOf(day);
+  return lookup(lang, 'time.month_day', {
+    m: d.getMonth() + 1,
+    d: d.getDate(),
+    mon: monthName(d, lang),
+  });
+}
+
+export function fmtMonth(day: string, lang: Lang): string {
+  const d = dateOf(day);
+  return lookup(lang, 'time.year_month', {
+    y: d.getFullYear(),
+    m: d.getMonth() + 1,
+    mon: monthName(d, lang, 'long'),
+  });
+}
+
+/** "12월 14일~20일" */
+export const fmtWeek = (monday: string, lang: Lang): string =>
+  new Intl.DateTimeFormat(localeOf(lang), {
+    month: 'long',
+    day: 'numeric',
+  }).formatRange(dateOf(monday), dateOf(addDays(monday, 6)));
 
 /** 메모 목록의 날짜 그룹 이름 */
 export function groupOf(ts: number, lang: Lang): string {
