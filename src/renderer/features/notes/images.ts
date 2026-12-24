@@ -2,10 +2,45 @@
 // index.json 이 순식간에 불어나므로, 보드 항목으로 저장하고 본문에는 scrap:// 링크만 남긴다.
 // 이미 보드에 있는 이미지를 붙여넣으면 store 의 해시 중복 판정이 같은 항목을 돌려주므로
 // 두 번 저장되지 않는다.
+import { type EditorState, NodeSelection } from '@tiptap/pm/state';
 import { api } from '../../lib/api';
+import { t } from '../../lib/i18n';
+import { copyItem } from '../items/actions';
+import { flash } from '../overlays/actions';
 import { mdEditorHandle } from './handles';
+import { itemIdOf } from './selectors';
 
 const isImage = (f: File): boolean => f.type.startsWith('image/');
+
+/** 본문의 그림을 오른쪽 클릭하면 복사·열기 메뉴를 띄운다. 띄웠으면 true. */
+export function imageMenu(event: MouseEvent): boolean {
+  const el = event.target;
+  const id =
+    el instanceof HTMLImageElement ? itemIdOf(el.getAttribute('src')) : null;
+  if (!id) return false;
+  event.preventDefault();
+  void api.contextMenu([id], true);
+  return true;
+}
+
+/**
+ * 그림 하나만 골라 둔 채 Ctrl+C 를 누르면 그림 자체를 복사한다. 편집기의 기본 동작은 앱 안에서만
+ * 열리는 scrap:// 주소를 HTML 로 복사해서, 다른 앱에 붙이면 아무것도 안 나온다. 복사했으면 true.
+ */
+export function copySelectedImage(state: EditorState, event: Event): boolean {
+  const { selection } = state;
+  if (
+    !(selection instanceof NodeSelection) ||
+    selection.node.type.name !== 'image'
+  )
+    return false;
+  const src: unknown = selection.node.attrs['src'];
+  const id = itemIdOf(typeof src === 'string' ? src : null);
+  if (!id) return false;
+  event.preventDefault();
+  void copyItem(id).then((ok) => ok && flash(t('flash.copied')));
+  return true;
+}
 
 /** DataTransfer 안의 이미지를 저장해 커서 자리에 넣는다. 넣을 게 있었으면 true. */
 export function insertPastedFiles(dt: DataTransfer | null): boolean {

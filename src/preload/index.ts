@@ -39,7 +39,7 @@ const api: Seorap.Api = {
   copyItem: (id) => invoke('items:copy', id),
   openItem: (id) => invoke('items:open', id),
   showInFolder: (id) => invoke('items:showInFolder', id),
-  contextMenu: (ids) => invoke('items:contextMenu', ids),
+  contextMenu: (ids, inNote) => invoke('items:contextMenu', ids, inNote),
   startDrag: (ids) => ipcRenderer.send('items:startDrag', ids),
   getPathForFile: (file) => {
     try {

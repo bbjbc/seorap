@@ -13,7 +13,7 @@ import { editNoteText } from './actions';
 import { CodeBlock } from './CodeBlock';
 import { onEditorTextChanged } from './find';
 import { mdEditorHandle } from './handles';
-import { insertPastedFiles } from './images';
+import { copySelectedImage, imageMenu, insertPastedFiles } from './images';
 import { keepMarkdownTextLiteral } from './markdown-text';
 import { SlashMenu } from './slash';
 
@@ -42,6 +42,10 @@ export const MarkdownEditor = ({ text }: Props) => {
     contentType: 'markdown',
     editorProps: {
       attributes: { id: 'mdEditor', class: 'md-editor' },
+      handleDOMEvents: {
+        contextmenu: (_view, event) => imageMenu(event),
+        copy: (view, event) => copySelectedImage(view.state, event),
+      },
       handlePaste: (_view, event) => insertPastedFiles(event.clipboardData),
       handleDrop: (_view, event) => {
         if (!(event instanceof DragEvent)) return false;

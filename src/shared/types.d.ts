@@ -258,7 +258,10 @@ declare namespace Seorap {
     'items:copy': { args: [id: string]; result: boolean };
     'items:open': { args: [id: string]; result: void };
     'items:showInFolder': { args: [id: string]; result: void };
-    'items:contextMenu': { args: [ids: string[]]; result: void };
+    'items:contextMenu': {
+      args: [ids: string[], inNote?: boolean];
+      result: void;
+    };
 
     'vault:status': { args: []; result: VaultStatus };
     'vault:setup': {
@@ -373,7 +376,8 @@ declare namespace Seorap {
     copyItem(id: string): Promise<boolean>;
     openItem(id: string): Promise<void>;
     showInFolder(id: string): Promise<void>;
-    contextMenu(ids: string[]): Promise<void>;
+    /** inNote: 메모 본문 속 그림. 지우기처럼 메모를 깨뜨리는 항목은 뺀다. */
+    contextMenu(ids: string[], inNote?: boolean): Promise<void>;
     startDrag(ids: string[]): void;
     getPathForFile(file: File): string;
 

@@ -1,6 +1,7 @@
 // 메모 목록의 내용과 순서, 그리고 날짜 머리글. 직접 정렬에서 순서가 없는 메모를 어떻게 두는지가 핵심이다.
 import { describe, expect, it } from 'vitest';
 import {
+  itemIdOf,
   type NoteFilter,
   noteItems,
   noteRefIds,
@@ -170,5 +171,14 @@ describe('noteRefIds', () => {
       note('![](scrap://items/same1.png)'),
     ];
     expect([...noteRefIds(list)]).toEqual(['same1']);
+  });
+});
+
+describe('itemIdOf', () => {
+  it('finds the item behind an image, and nothing for outside addresses', () => {
+    expect(itemIdOf('scrap://items/my1abc.png')).toBe('my1abc');
+    expect(itemIdOf('scrap://thumbs/my1abc.jpg')).toBeNull();
+    expect(itemIdOf('https://example.com/items/a.png')).toBeNull();
+    expect(itemIdOf(null)).toBeNull();
   });
 });

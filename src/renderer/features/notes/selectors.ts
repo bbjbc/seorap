@@ -54,6 +54,13 @@ export function noteRefIds(items: readonly Item[]): Set<string> {
   return out;
 }
 
+/** 보관함의 그림 주소에서 항목 id 를 꺼낸다. 바깥 주소면 null. */
+export function itemIdOf(url: string | null): string | null {
+  return (
+    /^scrap:\/\/items\/([a-z0-9]+)\.[a-z0-9]+$/i.exec(url ?? '')?.[1] ?? null
+  );
+}
+
 export type NoteRow =
   | { kind: 'group'; label: string }
   | { kind: 'note'; item: Item };
