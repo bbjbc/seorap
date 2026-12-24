@@ -7,14 +7,14 @@ import Placeholder from '@tiptap/extension-placeholder';
 import { Markdown } from '@tiptap/markdown';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useT } from '../../lib/i18n';
 import { editNoteText } from './actions';
 import { CodeBlock } from './CodeBlock';
 import { onEditorTextChanged } from './find';
 import { mdEditorHandle } from './handles';
 import { copySelectedImage, imageMenu, insertPastedFiles } from './images';
-import { keepMarkdownTextLiteral } from './markdown-text';
+import { createMarked } from './markdown-text';
 import { SlashMenu } from './slash';
 
 interface Props {
@@ -24,6 +24,7 @@ interface Props {
 
 export const MarkdownEditor = ({ text }: Props) => {
   const t = useT();
+  const [marked] = useState(createMarked);
   const editor = useEditor({
     // 렌더러가 그리기 전에 DOM 을 만들어 두면 첫 프레임에서 깜빡이지 않는다.
     immediatelyRender: false,
@@ -31,7 +32,7 @@ export const MarkdownEditor = ({ text }: Props) => {
       // 코드 블록만 문법 강조가 되는 것으로 갈아 끼운다. 나머지는 StarterKit 그대로.
       StarterKit.configure({ codeBlock: false }),
       CodeBlock,
-      Markdown,
+      Markdown.configure({ marked }),
       Image.configure({ inline: false, allowBase64: false }),
       Placeholder.configure({ placeholder: t('notes.editor_ph') }),
       // 하이라이트 색은 앱 테마를 따라야 하므로 확장이 넣는 기본 CSS 는 끈다.
@@ -55,10 +56,6 @@ export const MarkdownEditor = ({ text }: Props) => {
         event.stopPropagation();
         return true;
       },
-    },
-    // 첫 직렬화(onUpdate)보다 먼저 걸어야 한다.
-    onCreate: ({ editor: ed }) => {
-      keepMarkdownTextLiteral(ed);
     },
     onUpdate: ({ editor: ed }) => {
       editNoteText(ed.getMarkdown());
