@@ -53,13 +53,14 @@ export function insertPastedFiles(dt: DataTransfer | null): boolean {
 
 /** 파일 고르기 창을 열어 이미지를 넣는다 (슬래시 메뉴의 '이미지'). */
 export function pickAndInsertImages(): void {
+  const editor = mdEditorHandle.get();
   const input = document.createElement('input');
   input.type = 'file';
   input.accept = 'image/*';
   input.multiple = true;
   input.addEventListener('change', () => {
     const files = Array.from(input.files ?? []).filter(isImage);
-    if (files.length) void storeAndInsert(files);
+    if (files.length) void storeAndInsert(files, editor);
   });
   input.click();
 }
@@ -69,7 +70,11 @@ export function pickAndInsertImages(): void {
  * 없을 때만 바이트로 넘긴다. 바이트 경로는 안에서 PNG 로 다시 인코딩하기 때문에, 사진
  * JPEG 를 끌어다 놓으면 용량이 몇 배로 불어난다. 보드에 떨어뜨릴 때와 같은 규칙이다.
  */
-async function storeAndInsert(files: File[]): Promise<void> {
+async function storeAndInsert(
+  files: File[],
+  // 저장이 끝난 뒤에 찾으면 그 사이 옮겨 간 다른 메모의 편집기가 잡힌다.
+  editor = mdEditorHandle.get(),
+): Promise<void> {
   const paths: string[] = [];
   const blobs: Seorap.DroppedBlob[] = [];
   for (const f of files) {
@@ -83,7 +88,6 @@ async function storeAndInsert(files: File[]): Promise<void> {
     ...(blobs.length ? await api.addBuffers(blobs) : []),
   ];
 
-  const editor = mdEditorHandle.get();
   // 저장하는 사이에 다른 메모로 옮겨 갔으면 넣지 않는다. 이미지는 보드에 남는다.
   if (!editor || editor.isDestroyed) return;
   for (const r of results) {

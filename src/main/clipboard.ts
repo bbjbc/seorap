@@ -159,6 +159,7 @@ export class ClipboardWatcher {
   private writes = 0;
   private writing = 0;
   private busy = false;
+  private runs = 0;
 
   constructor(
     private readonly onChange: () => void,
@@ -167,15 +168,16 @@ export class ClipboardWatcher {
 
   async start(): Promise<void> {
     if (this.timer) return;
-    try {
-      this.lastSig = await signature();
-    } catch {
-      this.lastSig = '';
-    }
+    const run = ++this.runs;
+    const sig = await signature().catch(() => '');
+    // 읽는 사이에 껐거나 다시 켰으면 이쪽은 물러난다. 그러지 않으면 끈 뒤에도 수집이 계속된다.
+    if (run !== this.runs) return;
+    this.lastSig = sig;
     this.timer = setInterval(() => void this.tick(), this.intervalMs);
   }
 
   stop(): void {
+    this.runs++;
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
   }

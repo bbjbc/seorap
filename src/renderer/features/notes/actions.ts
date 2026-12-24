@@ -2,16 +2,19 @@
 import { api } from '../../lib/api';
 import { firstLineOf } from '../../lib/format';
 import { t } from '../../lib/i18n';
-import { findItem, useItemsStore } from '../../stores/items';
+import { useBoardStore } from '../../stores/board';
+import { findItem, type Item, useItemsStore } from '../../stores/items';
 import { useNotesStore } from '../../stores/notes';
 import { saveSettings, useSettingsStore } from '../../stores/settings';
 import { softDelete } from '../items/actions';
+import { flash } from '../overlays/actions';
 import { confirmDialog } from '../prompt/actions';
 import { onEditorTextChanged, onNoteSwitched } from './find';
 import { mdEditorHandle } from './handles';
 import { noteItems } from './selectors';
 
 const AUTOSAVE_MS = 500;
+const RETRY_MS = 3000;
 let saveTimer: number | null = null;
 
 export const noteSortMode = (): Seorap.NoteSort =>
@@ -29,7 +32,31 @@ export function visibleNotes(): ReturnType<typeof noteItems> {
   });
 }
 
+/** 열기 요청 번호. 긴 메모를 읽어 오는 사이에 다른 메모를 눌렀으면 앞의 것은 버린다. */
+let opening = 0;
+
 export function openNote(id: string): void {
+  const seq = ++opening;
+  if (!findItem(id)?.truncated) {
+    showNote(id);
+    return;
+  }
+  // 목록에는 긴 글의 앞부분만 있다. 편집기는 처음 받은 글만 쓰므로, 전체를 읽기 전에 열면
+  // 한 글자만 고쳐도 잘린 글로 덮어쓴다.
+  void api
+    .fullText(id)
+    .then((text) => {
+      if (seq !== opening) return;
+      useItemsStore.getState().patch(id, { text, truncated: false });
+      showNote(id);
+    })
+    .catch((err: unknown) => {
+      console.error(err);
+      flash(t('flash.open_failed'));
+    });
+}
+
+function showNote(id: string): void {
   const notes = useNotesStore.getState();
   if (notes.noteId && notes.noteId !== id) leaveNote();
   const it = findItem(id);
@@ -43,14 +70,9 @@ export function openNote(id: string): void {
   if (!it.note) {
     // 클립보드 글을 편집기에서 열면 그때부터 메모다.
     items.patch(id, { note: true });
+    // 보드에 선택이 남아 있으면 거기서 Delete 를 눌렀을 때 이 메모가 묻지도 않고 지워진다.
+    useBoardStore.getState().deselect([id]);
     void api.updateItem(id, { note: true });
-  }
-  if (it.truncated) {
-    void api
-      .fullText(id)
-      .then((text) =>
-        useItemsStore.getState().patch(id, { text, truncated: false }),
-      );
   }
   onNoteSwitched();
 }
@@ -109,7 +131,17 @@ export async function saveNoteNow(): Promise<void> {
   const id = useNotesStore.getState().noteId;
   const it = findItem(id);
   if (!id || !it) return;
-  const saved = await api.updateItem(id, { text: it.text ?? '', note: true });
+  let saved: Item | null;
+  try {
+    saved = await api.updateItem(id, { text: it.text ?? '', note: true });
+  } catch (err) {
+    // 디스크가 꽉 찼거나 파일이 잠겼다. 알리고, 아직 열려 있으면 다시 시도한다.
+    console.error(err);
+    flash(t('flash.save_failed'));
+    if (saveTimer === null && useNotesStore.getState().noteId === id)
+      saveTimer = window.setTimeout(() => void saveNoteNow(), RETRY_MS);
+    return;
+  }
   if (saved && useNotesStore.getState().noteId === id)
     useNotesStore.getState().setSaveState('saved');
 }

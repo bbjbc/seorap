@@ -78,6 +78,8 @@ const SEORAP_KO = {
   'flash.already_saved': '이미 저장된 항목이에요',
   'flash.saved': '저장했어요',
   'flash.copy_failed': '복사하지 못했어요',
+  'flash.save_failed': '저장하지 못했어요',
+  'flash.open_failed': '파일을 읽지 못해 메모를 열지 못했어요',
   'flash.copied': '클립보드에 복사했어요',
   'flash.note_copied': '메모를 복사했어요',
   'flash.image_in_use': '메모에서 쓰는 이미지 {n}개예요 · 되돌리려면 실행 취소',
@@ -442,6 +444,9 @@ const SEORAP_EN: Record<LocaleKey, string> = {
   'flash.already_saved': 'Already saved',
   'flash.saved': 'Saved',
   'flash.copy_failed': 'Could not copy',
+  'flash.save_failed': 'Could not save',
+  'flash.open_failed':
+    'Could not open the note because its file cannot be read',
   'flash.copied': 'Copied to clipboard',
   'flash.note_copied': 'Note copied',
   'flash.image_in_use': '{n} image(s) still used in notes — undo to keep',

@@ -4,6 +4,7 @@ import { t } from '../../lib/i18n';
 import { type Item, useItemsStore } from '../../stores/items';
 import { reloadSettings } from '../../stores/settings';
 import { useUiStore } from '../../stores/ui';
+import { noteRefIds } from '../notes/selectors';
 import { flash } from '../overlays/actions';
 import { confirmDialog, promptDialog } from '../prompt/actions';
 
@@ -18,9 +19,13 @@ export function closeSettings(): void {
 
 /** days 일보다 오래된, 고정하지 않은 보드 항목 수. 조건은 Store.cleanup 과 같아야 한다. */
 export function staleCount(items: readonly Item[], days: number): number {
+  // 메모가 쓰는 그림은 정리하지 않으므로 세지 않는다.
+  const keep = noteRefIds(items);
   const cutoff = Date.now() - days * 86400e3;
   return days > 0
-    ? items.filter((i) => !i.note && !i.pinned && i.createdAt < cutoff).length
+    ? items.filter(
+        (i) => !i.note && !i.pinned && i.createdAt < cutoff && !keep.has(i.id),
+      ).length
     : 0;
 }
 

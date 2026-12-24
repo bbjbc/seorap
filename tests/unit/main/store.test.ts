@@ -1,6 +1,7 @@
 // 항목 저장소. 실제 임시 폴더에 파일을 쓰고 읽는다.
 // 이미지 경로만 Electron 의 nativeImage 가 필요해서 비워 둔다. 나머지는 전부 진짜 동작이다.
 import fs from 'node:fs';
+import fsp from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -421,6 +422,80 @@ describe('index file', () => {
     );
     const reopened = new Store(dir);
     expect(reopened.list().map((i) => i.id)).toEqual(['ok']);
+  });
+});
+
+describe('duplicates', () => {
+  it('keeps the board and the notes apart', async () => {
+    const memo = await store.addText('same words', { note: true });
+    const card = await store.addText('same words');
+    expect(card?.duplicate).toBe(false);
+    expect((await store.addText('same words'))?.item.id).toBe(card?.item.id);
+    expect((await store.addText('same words', { note: true }))?.item.id).toBe(
+      memo?.item.id,
+    );
+  });
+
+  it('stores one item when two saves of the same text overlap', async () => {
+    const [a, b] = await Promise.all([
+      store.addText('twice'),
+      store.addText('twice'),
+    ]);
+    expect(store.items).toHaveLength(1);
+    expect(a?.item.id).toBe(b?.item.id);
+    expect(fs.readdirSync(store.itemsDir)).toHaveLength(1);
+  });
+
+  it('announces the existing item, so a pending delete can be called off', async () => {
+    const first = await store.addText('back again');
+    const seen: string[] = [];
+    store.onChange((e) => {
+      if (e.type === 'add') seen.push(e.item.id);
+    });
+    await store.addText('back again');
+    expect(seen).toEqual([first?.item.id]);
+  });
+});
+
+describe('when the disk gets in the way', () => {
+  it('retries the index until the file is free again', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const rename = vi.spyOn(fs, 'renameSync').mockImplementation(() => {
+      throw new Error('EPERM');
+    });
+    try {
+      store.update((await store.addText('kept'))?.item.id ?? '', {
+        pinned: true,
+      });
+      vi.advanceTimersByTime(400);
+      expect(fs.existsSync(store.indexPath)).toBe(false);
+      rename.mockRestore();
+      vi.advanceTimersByTime(2100);
+      expect(new Store(dir).items[0]?.pinned).toBe(true);
+    } finally {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('refuses to hand the editor a cut-off body when the file cannot be read', async () => {
+    const long = 'x'.repeat(60_000);
+    const item = (await store.addText(long, { note: true }))?.item;
+    expect(store.fullTextForEdit(item?.id ?? '')).toBe(long);
+    fs.unlinkSync(path.join(dir, item?.file ?? ''));
+    expect(() => store.fullTextForEdit(item?.id ?? '')).toThrow();
+  });
+
+  it('finishes a move even if an old file is held open by another app', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const s = new Store(path.join(dir, 'from'));
+    await s.addText('moved');
+    vi.spyOn(fsp, 'rm').mockRejectedValue(new Error('EBUSY'));
+    await s.moveTo(path.join(dir, 'to'));
+    vi.restoreAllMocks();
+    expect(s.dir).toBe(path.join(dir, 'to'));
+    expect(new Store(s.dir).items).toHaveLength(1);
   });
 });
 

@@ -888,7 +888,7 @@ function handle<C extends Seorap.IpcChannel>(
 }
 
 handle('items:list', () => store.list().map(serialize));
-handle('items:fullText', (id) => store.readFullText(store.get(id)));
+handle('items:fullText', (id) => store.fullTextForEdit(id));
 handle('items:addNote', async () =>
   wrap(await store.addNote(settings.data.notes.wysiwyg)),
 );
@@ -1084,6 +1084,8 @@ handle('settings:pickDataDir', async () => {
   });
   const picked = r.filePaths[0];
   if (r.canceled || !picked) return { ok: false };
+  // 옮기는 동안 수집한 항목은 새 폴더의 목록에 들어가지 못한다.
+  watcher.stop();
   try {
     vault.lock('move');
     await store.moveTo(picked);
@@ -1093,6 +1095,8 @@ handle('settings:pickDataDir', async () => {
     return { ok: true, dir: store.dir };
   } catch (err) {
     return { ok: false, error: errMsg(err) };
+  } finally {
+    if (settings.data.autoCollect) void watcher.start();
   }
 });
 handle('update:check', () => runUpdateCheck());

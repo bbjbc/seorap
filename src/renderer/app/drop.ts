@@ -1,4 +1,4 @@
-// 창 어디에나 파일·글·링크를 떨어뜨리면 저장한다. 메모 목록 안의 정렬 드래그는 무시한다.
+// 창 어디에나 파일·글·링크를 떨어뜨리면 저장한다. 메모 정렬과 할 일 이동 드래그는 무시한다.
 
 import { boardScrollHandle } from '../features/board/actions';
 import { isNoteDrag } from '../features/notes/drag';
@@ -8,9 +8,25 @@ import { t } from '../lib/i18n';
 import { useUiStore } from '../stores/ui';
 
 let dragDepth = 0;
+/** 이 창 안에서 시작한 드래그 (편집기에서 글을 끌어 옮기는 것 등). 새로 저장할 것이 아니다. */
+let internal = false;
+
+const isInnerDrag = (dt: DataTransfer): boolean => internal || isNoteDrag(dt);
+
+function onDragStart(e: DragEvent): void {
+  // 보드 카드는 브라우저 드래그를 막고 OS 드래그로 넘긴다. 그건 밖에서 온 것과 같다.
+  if (e.defaultPrevented) return;
+  internal = true;
+  // 끌던 요소가 사라지면 dragend 가 오지 않는다. 드래그 중에는 포인터 이벤트가 없으니 이것으로 끝을 안다.
+  window.addEventListener('pointermove', onDragEnd, { once: true });
+}
+
+function onDragEnd(): void {
+  internal = false;
+}
 
 function onDragEnter(e: DragEvent): void {
-  if (!e.dataTransfer?.types.length || isNoteDrag(e.dataTransfer)) return;
+  if (!e.dataTransfer?.types.length || isInnerDrag(e.dataTransfer)) return;
   dragDepth++;
   const ui = useUiStore.getState();
   ui.setDropText(
@@ -26,14 +42,14 @@ function onDragLeave(): void {
 }
 
 function onDragOver(e: DragEvent): void {
-  e.preventDefault();
+  if (!internal) e.preventDefault();
 }
 
 function onDrop(e: DragEvent): void {
-  e.preventDefault();
+  if (!internal) e.preventDefault();
   dragDepth = 0;
   useUiStore.getState().setDropText(null);
-  if (e.dataTransfer && !isNoteDrag(e.dataTransfer))
+  if (e.dataTransfer && !isInnerDrag(e.dataTransfer))
     void handleDrop(e.dataTransfer);
 }
 
@@ -97,11 +113,15 @@ async function handleDrop(dt: DataTransfer): Promise<void> {
 }
 
 export function installDropHandlers(): () => void {
+  window.addEventListener('dragstart', onDragStart);
+  window.addEventListener('dragend', onDragEnd);
   window.addEventListener('dragenter', onDragEnter);
   window.addEventListener('dragleave', onDragLeave);
   window.addEventListener('dragover', onDragOver);
   window.addEventListener('drop', onDrop);
   return () => {
+    window.removeEventListener('dragstart', onDragStart);
+    window.removeEventListener('dragend', onDragEnd);
     window.removeEventListener('dragenter', onDragEnter);
     window.removeEventListener('dragleave', onDragLeave);
     window.removeEventListener('dragover', onDragOver);

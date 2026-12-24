@@ -791,6 +791,181 @@ export default async function run({
   );
 
   await check(
+    'a very long note keeps its tail in the rich editor',
+    async () => {
+      const body = Array.from({ length: 9000 }, (_, i) => `줄 ${i}`).join(
+        '\n\n',
+      );
+      const item = (await store.addText(body, { note: true }))?.item;
+      assert(item);
+      store.update(item.id, { md: true });
+      await js(`__seorap.setMode('notes'); __seorap.openNote('${item.id}')`);
+      await waitFor('opened', () =>
+        js(
+          `__seorap.noteId() === '${item.id}' && !!document.getElementById('mdEditor')`,
+        ),
+      );
+      await js(`document.getElementById('mdEditor').focus()`);
+      win.webContents.insertText('고침 ');
+      await waitFor('saved', () => store.readFullText(item).includes('고침'));
+      const saved = store.readFullText(item);
+      assert(
+        saved.endsWith('줄 8999'),
+        `tail lost: ${saved.length} of ${body.length}`,
+      );
+      // 저장 응답이 돌아온 뒤 순수 텍스트로 바꿔도 전체가 보여야 한다.
+      await js('__seorap.setNoteMd(false)');
+      await waitFor('plain editor', () =>
+        js(`!!document.getElementById('editor')`),
+      );
+      assert(
+        (await js(
+          `document.getElementById('editor').value.endsWith('줄 8999')`,
+        )) === true,
+        'plain text is whole',
+      );
+      await store.remove([item.id]);
+    },
+  );
+
+  await check(
+    'Delete on the board only removes what is visibly selected',
+    async () => {
+      const memo = (await store.addText(`메모가 될 글 ${Date.now()}`))?.item;
+      const hidden = (await store.addText(`필터에 가려질 글 ${Date.now()}`))
+        ?.item;
+      assert(memo && hidden);
+      const card = (id: string): string =>
+        `document.querySelector('.card[data-id="${id}"]')`;
+      const pressDelete = async (): Promise<void> => {
+        await js('document.activeElement.blur()');
+        win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Delete' });
+        win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Delete' });
+        await sleep(150);
+      };
+      const alive = (id: string): Promise<unknown> =>
+        js(`__seorap.items().some((i) => i.id === '${id}')`);
+      await js(`__seorap.setMode('board')`);
+      await waitFor('cards', () =>
+        js(`!!${card(memo.id)} && !!${card(hidden.id)}`),
+      );
+      // 카드를 두 번 눌러 메모로 보낸 뒤 보드로 돌아와 Delete
+      await js(
+        `${card(memo.id)}.click(); ${card(memo.id)}.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))`,
+      );
+      await waitFor('note open', () =>
+        js(`__seorap.noteId() === '${memo.id}'`),
+      );
+      await js(`__seorap.setMode('board')`);
+      await pressDelete();
+      assert.strictEqual(await alive(memo.id), true, 'the memo is still there');
+      // 카드를 고른 뒤 다른 종류로 필터를 바꾸고 Delete
+      await js(`${card(hidden.id)}.click()`);
+      await js(`document.querySelector('.chip[data-type="image"]').click()`);
+      await pressDelete();
+      await js(`document.querySelector('.chip[data-type="all"]').click()`);
+      assert.strictEqual(
+        await alive(hidden.id),
+        true,
+        'the hidden card is still there',
+      );
+    },
+  );
+
+  await check(
+    'saving something again calls off its pending delete',
+    async () => {
+      const text = `지웠다 다시 ${Date.now()}`;
+      const item = (await store.addText(text))?.item;
+      assert(item);
+      await waitFor('card', () =>
+        js(`!!document.querySelector('.card[data-id="${item.id}"]')`),
+      );
+      await js(
+        `document.querySelector('.card[data-id="${item.id}"] .del').click()`,
+      );
+      await js(`scrap.addText(${JSON.stringify(text)}, { note: false })`);
+      await waitFor('card is back', () =>
+        js(`!!document.querySelector('.card[data-id="${item.id}"]')`),
+      );
+      assert.strictEqual(
+        await js(`document.getElementById('undoBar').hidden`),
+        true,
+      );
+      await sleep(6300); // 삭제가 확정될 시각이 지나도 남아 있어야 한다
+      assert(store.get(item.id), 'still stored');
+    },
+  );
+
+  await check(
+    'moving text inside an editor does not create an item',
+    async () => {
+      await js(`__seorap.setMode('notes')`);
+      await js('__seorap.newNote()');
+      await waitFor('editor', () =>
+        js(`!!document.querySelector('#mdEditor p')`),
+      );
+      const before = store.items.length;
+      await js(`(() => {
+      const p = document.querySelector('#mdEditor p');
+      const dataTransfer = new DataTransfer();
+      dataTransfer.setData('text/plain', '옮기는 글');
+      const { x, y } = p.getBoundingClientRect();
+      for (const type of ['dragstart', 'dragenter', 'dragover', 'drop', 'dragend'])
+        p.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer, clientX: x + 4, clientY: y + 4 }));
+    })()`);
+      await sleep(300);
+      assert.strictEqual(store.items.length, before);
+      // 밖에서 끌어온 글은 여전히 저장된다.
+      await js(`(() => {
+      const dataTransfer = new DataTransfer();
+      dataTransfer.setData('text/plain', '밖에서 온 글 ${Date.now()}');
+      for (const type of ['dragenter', 'dragover', 'drop'])
+        document.body.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }));
+    })()`);
+      await waitFor(
+        'outside drop saved',
+        () => store.items.length === before + 1,
+      );
+    },
+  );
+
+  await check('every card is reachable on a huge screen', async () => {
+    const extra = Array.from(
+      { length: 700 },
+      (_, i) =>
+        ({
+          ...store.items[0],
+          id: `big${i}`,
+          type: 'text' as const,
+          note: false,
+          pinned: false,
+          text: `c${i}`,
+        }) as Seorap.Item,
+    );
+    const original = store.items;
+    store.items = [...original, ...extra];
+    try {
+      await js(`__seorap.setMode('board')`);
+      await js(`scrap.setSettings({ board: { cardSize: 'small' } })`);
+      win.webContents.setZoomFactor(0.25);
+      win.webContents.send('items:changed', { type: 'reload' });
+      await waitFor('all cards or a scrollbar', () =>
+        js(`(() => {
+          const s = document.getElementById('boardScroll');
+          const n = document.querySelectorAll('.card').length;
+          return n >= 700 || (n > 120 && s.scrollHeight > s.clientHeight + 600);
+        })()`),
+      );
+    } finally {
+      win.webContents.setZoomFactor(1);
+      store.items = original;
+      win.webContents.send('items:changed', { type: 'reload' });
+      await js(`scrap.setSettings({ board: { cardSize: 'medium' } })`);
+    }
+  });
+
+  await check(
     'what was just typed in the vault survives locking and hiding',
     async () => {
       const pw = 'Correct-Horse-9x';

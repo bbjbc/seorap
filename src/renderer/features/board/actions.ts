@@ -30,9 +30,9 @@ export function highlight(id: string): void {
 export function rangeSelectTo(id: string): void {
   const board = useBoardStore.getState();
   const ids = visibleBoardItems().map((it) => it.id);
-  const last = [...board.selected].pop() ?? id;
-  const a = ids.indexOf(last);
   const b = ids.indexOf(id);
+  const last = ids.indexOf([...board.selected].pop() ?? id);
+  const a = last === -1 ? b : last; // 마지막에 고른 카드가 그새 사라졌으면 이것만
   board.selectMany(ids.slice(Math.min(a, b), Math.max(a, b) + 1));
 }
 

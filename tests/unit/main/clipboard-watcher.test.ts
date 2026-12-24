@@ -139,6 +139,18 @@ describe('ClipboardWatcher', () => {
     w.stop();
   });
 
+  it('stays off when it is stopped while still starting', async () => {
+    const onChange = vi.fn();
+    const w = new ClipboardWatcher(onChange, INTERVAL);
+    const starting = w.start();
+    w.stop();
+    await starting;
+    expect(w.running).toBe(false);
+    setClipboard('after stop');
+    await tick(3);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('stop() halts polling and start() is idempotent while running', async () => {
     const onChange = vi.fn();
     const w = new ClipboardWatcher(onChange, INTERVAL);

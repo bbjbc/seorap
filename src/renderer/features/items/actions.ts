@@ -5,7 +5,7 @@ import { useBoardStore } from '../../stores/board';
 import { findItem, type Item, useItemsStore } from '../../stores/items';
 import { useNotesStore } from '../../stores/notes';
 import { useUiStore } from '../../stores/ui';
-import { openNote } from '../notes/actions';
+import { flushNoteSave, openNote } from '../notes/actions';
 import { noteRefIds } from '../notes/selectors';
 import { flash } from '../overlays/actions';
 import { setMode } from '../shell/actions';
@@ -56,6 +56,9 @@ export function softDelete(rawIds: readonly string[]): void {
   const ids = rawIds.filter((id) => items.items.some((i) => i.id === id));
   if (!ids.length) return;
   if (useUiStore.getState().pendingDelete) commitDelete();
+  // 되돌렸을 때 마지막에 친 글까지 돌아오도록, 저장을 미뤄 둔 것이 있으면 먼저 저장한다.
+  const open = useNotesStore.getState().noteId;
+  if (open && ids.includes(open)) flushNoteSave();
   const removed = items.items.filter((i) => ids.includes(i.id));
   items.remove(ids);
   useBoardStore.getState().deselect(ids);
@@ -78,6 +81,23 @@ export function commitDelete(): void {
   undoTimer = null;
   ui.setPendingDelete(null);
   void api.deleteItems(pending.ids);
+}
+
+/** 지우려던 항목 하나를 도로 살린다. 지울 목록에 없으면 아무 일도 하지 않는다. */
+export function cancelDelete(id: string): void {
+  const ui = useUiStore.getState();
+  const pending = ui.pendingDelete;
+  if (!pending?.ids.includes(id)) return;
+  useItemsStore.getState().restore(pending.removed.filter((i) => i.id === id));
+  const ids = pending.ids.filter((x) => x !== id);
+  if (ids.length) {
+    const removed = pending.removed.filter((i) => i.id !== id);
+    ui.setPendingDelete({ ids, removed });
+    return;
+  }
+  if (undoTimer !== null) clearTimeout(undoTimer);
+  undoTimer = null;
+  ui.setPendingDelete(null);
 }
 
 export function undoDelete(): void {

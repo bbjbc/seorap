@@ -10,6 +10,7 @@ import { EmptyBoard } from './EmptyBoard';
 import { boardItems, isBoardItem } from './selectors';
 
 const TIME_REFRESH_MS = 60000;
+const attachScroll = boardScrollHandle.attach;
 
 export const Grid = ({ active }: { active: boolean }) => {
   const items = useItemsStore((s) => s.items);
@@ -36,32 +37,14 @@ export const Grid = ({ active }: { active: boolean }) => {
   // 상대 시각("3분 전")이 굳지 않게 1분마다 다시 그린다.
   useTick(TIME_REFRESH_MS, active);
 
-  const scrollRef = useRef<HTMLDivElement | null>(null);
-  const sentinelRef = useRef<HTMLDivElement | null>(null);
   const hasMore = list.length > renderLimit;
-  useEffect(() => {
-    const root = scrollRef.current;
-    const sentinel = sentinelRef.current;
-    if (!root || !sentinel || !hasMore) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((x) => x.isIntersecting)) growLimit();
-      },
-      { root, rootMargin: '600px' },
-    );
-    io.observe(sentinel);
-    return () => io.disconnect();
-  }, [hasMore, growLimit]);
 
   return (
     <div
       className="scroll"
       id="boardScroll"
       tabIndex={-1}
-      ref={(el) => {
-        scrollRef.current = el;
-        boardScrollHandle.attach(el);
-      }}
+      ref={attachScroll}
       onClick={(e) => {
         // 카드 바깥(배경)을 누르면 선택 해제
         if (
@@ -81,13 +64,29 @@ export const Grid = ({ active }: { active: boolean }) => {
           />
         ))}
       </div>
-      <div
-        id="sentinel"
-        className="sentinel"
-        ref={sentinelRef}
-        hidden={!hasMore}
-      />
+      {hasMore && <Sentinel key={renderLimit} onReach={growLimit} />}
       <EmptyBoard visible={list.length === 0} total={total} />
     </div>
   );
+};
+
+/**
+ * 목록 끝이 가까워지면 더 그리게 한다. 관찰자는 화면에 들고 날 때만 알려 주므로, 큰 화면에서 한 번 늘려도
+ * 끝이 여전히 보이면 거기서 멈춘다. 부모가 key 로 늘릴 때마다 새로 만들어 다시 재게 한다.
+ */
+const Sentinel = ({ onReach }: { onReach: () => void }) => {
+  const ref = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((x) => x.isIntersecting)) onReach();
+      },
+      { root: boardScrollHandle.get(), rootMargin: '600px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [onReach]);
+  return <div id="sentinel" className="sentinel" ref={ref} />;
 };

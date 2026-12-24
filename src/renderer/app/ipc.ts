@@ -1,6 +1,10 @@
 // 메인 → 렌더러 이벤트 구독. 한 번만 설치하고, 스토어와 액션으로 흘려보낸다.
 
-import { openDetail, softDelete } from '../features/items/actions';
+import {
+  cancelDelete,
+  openDetail,
+  softDelete,
+} from '../features/items/actions';
 import {
   confirmDeleteNote,
   flushNoteSave,
@@ -27,7 +31,15 @@ import { useSettingsStore } from '../stores/settings';
 import { useUiStore } from '../stores/ui';
 
 export async function loadAllItems(): Promise<void> {
-  useItemsStore.getState().setAll(await api.listItems());
+  const items = await api.listItems();
+  // 열려 있는 긴 메모가 잘린 글로 바뀌면 그대로 저장될 수 있다. 전체를 읽어 함께 넣는다.
+  const { noteId } = useNotesStore.getState();
+  const open = items.find((i) => i.id === noteId && i.truncated);
+  if (open) {
+    open.text = await api.fullText(open.id);
+    open.truncated = false;
+  }
+  useItemsStore.getState().setAll(items);
   evaluateStarNudge();
 }
 
@@ -38,16 +50,17 @@ function onItemsChanged(evt: Seorap.ItemsChangedEvent): void {
       void loadAllItems();
       return;
     case 'add':
+      // 방금 지운 것과 같은 내용을 다시 저장하면 메인은 "이미 있다"고 답한다. 삭제를 취소해 준다.
+      cancelDelete(evt.item.id);
       items.add(evt.item);
       evaluateStarNudge();
       return;
     case 'update': {
       const prev = findItem(evt.item.id);
       if (!prev) return;
-      // 편집 중인 메모의 본문은 메인이 보낸 것으로 덮지 않는다. 타이핑 중 저장 응답이 돌아오며 글자가 되돌아가는 것을 막는다.
-      const keepText =
-        useNotesStore.getState().noteId === evt.item.id &&
-        document.activeElement === editorHandle.get();
+      // 열린 메모의 본문은 여기가 정본이다. 메인이 보낸 것으로 덮으면 타이핑 중 저장 응답이 돌아오며
+      // 글자가 되돌아가고, 긴 메모는 앞부분만 남는다.
+      const keepText = useNotesStore.getState().noteId === evt.item.id;
       items.replace(
         keepText
           ? { ...evt.item, text: prev.text, truncated: prev.truncated }

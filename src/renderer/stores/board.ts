@@ -4,6 +4,7 @@ import { create } from 'zustand';
 export type TypeFilter = Seorap.ItemType | 'all';
 
 const PAGE = 120;
+const RESET = { renderLimit: PAGE, selected: new Set<string>() } as const;
 
 interface BoardState {
   query: string;
@@ -39,10 +40,13 @@ export const useBoardStore = create<BoardState>()((set) => ({
   renderLimit: PAGE,
   copyFlash: null,
 
-  setQuery: (query) => set({ query, renderLimit: PAGE }),
-  setType: (type) => set({ type, renderLimit: PAGE }),
-  togglePinnedOnly: () => set((s) => ({ pinnedOnly: !s.pinnedOnly })),
-  toggleTag: (tag) => set((s) => ({ tag: s.tag === tag ? null : tag })),
+  // 필터가 바뀌면 선택을 푼다. 안 보이는 카드가 선택된 채 남으면 Delete 한 번에 같이 지워진다.
+  setQuery: (query) =>
+    set((s) => (s.query === query ? s : { query, ...RESET })),
+  setType: (type) => set({ type, ...RESET }),
+  togglePinnedOnly: () => set((s) => ({ pinnedOnly: !s.pinnedOnly, ...RESET })),
+  toggleTag: (tag) =>
+    set((s) => ({ tag: s.tag === tag ? null : tag, ...RESET })),
   selectOnly: (id) => set({ selected: new Set([id]) }),
   toggleSelect: (id) =>
     set((s) => {

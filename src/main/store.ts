@@ -227,12 +227,18 @@ export class Store {
     return [];
   }
 
-  private scheduleSave(): void {
+  private scheduleSave(delay = 300): void {
     if (this.saveTimer) return;
     this.saveTimer = setTimeout(() => {
       this.saveTimer = null;
-      this.saveNow();
-    }, 300);
+      try {
+        this.saveNow();
+      } catch (err) {
+        // 백신이나 OneDrive 가 파일을 잠깐 잡고 있을 수 있다. 놓을 때까지 다시 시도한다.
+        console.error('index save failed, retrying', err);
+        this.scheduleSave(2000);
+      }
+    }, delay);
   }
 
   private saveNow(): void {
@@ -267,8 +273,21 @@ export class Store {
     return this.items.find((it) => it.id === id) ?? null;
   }
 
-  private findByHash(hash: string | undefined): Seorap.Item | null {
-    return hash ? (this.items.find((it) => it.hash === hash) ?? null) : null;
+  /**
+   * 같은 내용이 이미 있으면 그것을 돌려준다. 보드와 메모는 따로 본다. 메모에 있는 글을 보드에
+   * 저장할 때 "이미 있다"고 하면 정작 보드에는 아무것도 보이지 않는다.
+   */
+  private duplicateOf(
+    hash: string | undefined,
+    note = false,
+  ): StoreResult | null {
+    const item = hash
+      ? this.items.find((it) => it.hash === hash && !!it.note === note)
+      : undefined;
+    if (!item) return null;
+    // 화면에서 막 지워 삭제를 기다리는 항목일 수 있다. 알려서 되살리게 한다.
+    this.emit({ type: 'add', item });
+    return { duplicate: true, item };
   }
 
   absPath(item: Seorap.Item | null): string | null {
@@ -291,7 +310,32 @@ export class Store {
     }
   }
 
+  /** 편집기에 넣을 전체 본문. 잘린 글을 전체인 척 돌려주면 그대로 저장돼 뒤가 사라지므로, 못 읽으면 던진다. */
+  fullTextForEdit(id: string): string {
+    const item = this.get(id);
+    const p = this.absPath(item);
+    return item?.truncated && p
+      ? fs.readFileSync(p, 'utf8')
+      : (item?.text ?? '');
+  }
+
   // ---------- 추가 ----------
+  /**
+   * 파일을 쓰는 동안 같은 내용이 먼저 저장됐는지 다시 본다. 자동 수집이 켜진 채 저장 단축키를 누르면
+   * 두 저장이 겹친다. 그랬으면 방금 쓴 파일을 지우고 먼저 저장된 항목을 돌려준다.
+   */
+  private async raced(
+    hash: string | undefined,
+    note: boolean,
+    files: string[],
+  ): Promise<StoreResult | null> {
+    const dupe = this.duplicateOf(hash, note);
+    if (dupe)
+      for (const f of files)
+        await fsp.unlink(path.join(this.dir, f)).catch(() => undefined);
+    return dupe;
+  }
+
   private newId(): string {
     return Date.now().toString(36) + crypto.randomBytes(3).toString('hex');
   }
@@ -345,12 +389,15 @@ export class Store {
     if (!clean.trim()) return null;
     const isLink = URL_RE.test(clean.trim());
     const hash = sha1(Buffer.from(clean, 'utf8'));
-    const dupe = this.findByHash(hash);
-    if (dupe) return { duplicate: true, item: dupe };
+    const note = !isLink && !!extra.note;
+    const dupe = this.duplicateOf(hash, note);
+    if (dupe) return dupe;
 
     const id = this.newId();
     const file = path.posix.join('items', `${id}.txt`);
     await fsp.writeFile(path.join(this.dir, file), clean, 'utf8');
+    const raced = await this.raced(hash, note, [file]);
+    if (raced) return raced;
     const truncated = clean.length > TEXT_INLINE_LIMIT;
     const item: Seorap.Item = {
       ...this.base(isLink ? 'link' : 'text', id, extra.source),
@@ -360,7 +407,7 @@ export class Store {
       text: truncated ? clean.slice(0, TEXT_INLINE_LIMIT) : clean,
       truncated,
       title: isLink ? '' : firstLine(clean).slice(0, 120),
-      note: !isLink && !!extra.note,
+      note,
       updatedAt: Date.now(),
     };
     if (isLink) item.url = clean.trim();
@@ -374,14 +421,16 @@ export class Store {
     if (img.isEmpty()) return null;
     const png = img.toPNG();
     const hash = sha1(png);
-    const dupe = this.findByHash(hash);
-    if (dupe) return { duplicate: true, item: dupe };
+    const dupe = this.duplicateOf(hash);
+    if (dupe) return dupe;
 
     const id = this.newId();
     const file = path.posix.join('items', `${id}.png`);
     await fsp.writeFile(path.join(this.dir, file), png);
     const { width, height } = img.getSize();
     const thumb = await this.makeThumb(img, id);
+    const raced = await this.raced(hash, false, [file, thumb]);
+    if (raced) return raced;
     const item: Seorap.Item = {
       ...this.base('image', id, extra.source),
       file,
@@ -410,11 +459,8 @@ export class Store {
 
     const hash =
       st.size < 64 * 1024 * 1024 ? sha1(await fsp.readFile(dest)) : undefined;
-    const dupe = this.findByHash(hash);
-    if (dupe) {
-      await fsp.unlink(dest).catch(() => undefined);
-      return { duplicate: true, item: dupe };
-    }
+    const dupe = await this.raced(hash, false, [file]);
+    if (dupe) return dupe;
 
     const isImage = IMAGE_EXTS.has(ext);
     const item: Seorap.Item = {
@@ -449,8 +495,8 @@ export class Store {
 
     const ext = path.extname(name).toLowerCase() || guessExt(extra.mime);
     const hash = sha1(buf);
-    const dupe = this.findByHash(hash);
-    if (dupe) return { duplicate: true, item: dupe };
+    const dupe = this.duplicateOf(hash);
+    if (dupe) return dupe;
 
     const id = this.newId();
     const file = path.posix.join('items', id + ext);
@@ -628,8 +674,12 @@ export class Store {
     const oldDir = this.dir;
     this.setDir(newDir);
     // 서랍이 만든 것만 지운다. 사용자가 고른 폴더라 다른 파일이 같이 있을 수 있다.
+    // 다른 앱이 열고 있는 파일은 못 지운다. 이미 다 옮겼으니 남겨 두고 넘어간다. 여기서 실패로
+    // 끝내면 설정은 옛 폴더를 가리킨 채라, 다음에 켤 때 반쯤 지워진 폴더를 열게 된다.
     for (const name of ['items', 'thumbs', 'index.json', 'vault.json'])
-      await fsp.rm(path.join(oldDir, name), { recursive: true, force: true });
+      await fsp
+        .rm(path.join(oldDir, name), { recursive: true, force: true })
+        .catch((err: unknown) => console.error('left behind', name, err));
     await fsp.rmdir(oldDir).catch(() => undefined); // 비었을 때만 지워진다
   }
 }
