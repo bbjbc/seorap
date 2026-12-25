@@ -88,7 +88,7 @@ double-click          Images open large, text opens in the notes editor, links o
 ```
 Ctrl + 2   →  Ctrl + N        New note. Just type; it saves itself
 Ctrl + K                       Search note bodies with a few characters and jump in
-Ctrl + 3                       Vault. Create a master password the first time (it cannot be recovered)
+Ctrl + 5                       Vault. Create a master password the first time (it cannot be recovered)
 ```
 
 ---
@@ -112,8 +112,8 @@ More screenshots are in [docs/screenshots](docs/screenshots).
 | `Ctrl+Alt+Space` | Show / hide window | Global |
 | `Ctrl+Alt+V` | Save clipboard now | Global |
 | `Ctrl+Alt+N` | New note | Global |
-| `Ctrl+1` `Ctrl+2` `Ctrl+3` | Board / Notes / Vault | App |
-| `Ctrl+4` `Ctrl+5` | Calendar / Planner | App |
+| `Ctrl+1` `Ctrl+2` `Ctrl+3` | Board / Notes / Calendar | App |
+| `Ctrl+4` `Ctrl+5` | Planner / Vault | App |
 | `Ctrl+K` | Quick open | App |
 | `Ctrl+N` | New note / event / to-do (depends on the view) | App |
 | `Ctrl+V` | Paste clipboard as an item (board) | App |

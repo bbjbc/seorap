@@ -26,13 +26,13 @@ import { useBoardStore } from '../stores/board';
 import { useNotesStore } from '../stores/notes';
 import { topModal, useUiStore } from '../stores/ui';
 
-// 금고는 예전부터 Ctrl+3 이라 그대로 두고, 뒤에 생긴 화면이 4와 5를 쓴다.
+// 숫자는 왼쪽 레일(Rail.tsx)의 위아래 순서와 같다.
 const MODE_KEYS: Partial<Record<string, Seorap.Mode>> = {
   '1': 'board',
   '2': 'notes',
-  '3': 'vault',
-  '4': 'calendar',
-  '5': 'planner',
+  '3': 'calendar',
+  '4': 'planner',
+  '5': 'vault',
 };
 
 function closeTopModal(): void {

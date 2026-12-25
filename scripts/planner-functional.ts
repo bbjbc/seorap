@@ -281,6 +281,18 @@ export default async function run({
     await shot('planner');
   });
 
+  await check('Ctrl+1 to Ctrl+5 follow the order of the rail', async () => {
+    const order = ['board', 'notes', 'calendar', 'planner', 'vault'];
+    for (const [i, mode] of order.entries()) {
+      const key = { keyCode: String(i + 1), modifiers: ['control' as const] };
+      win.webContents.sendInputEvent({ type: 'keyDown', ...key });
+      win.webContents.sendInputEvent({ type: 'keyUp', ...key });
+      await waitFor(mode, () =>
+        js(`document.getElementById('app').dataset.mode === '${mode}'`),
+      );
+    }
+  });
+
   await check('half-typed to-dos survive leaving with a shortcut', async () => {
     await js(`__seorap.setMode('planner')`);
     await click(`[data-day="${today}"] .pl-add`);
@@ -288,12 +300,12 @@ export default async function run({
     await fill('input.pl-add', '쓰다 만 할 일');
     win.webContents.sendInputEvent({
       type: 'keyDown',
-      keyCode: '4',
+      keyCode: '3',
       modifiers: ['control'],
     });
     win.webContents.sendInputEvent({
       type: 'keyUp',
-      keyCode: '4',
+      keyCode: '3',
       modifiers: ['control'],
     });
     await waitFor('calendar', () => has('.mo-week'));
