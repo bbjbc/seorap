@@ -5,8 +5,8 @@ import {
   daysBetween,
   isBar,
   lastDayOf,
-  mondayOf,
   spanOf,
+  sundayOf,
   toMin,
 } from '../../../shared/plan';
 
@@ -16,7 +16,7 @@ export interface Segment {
   event?: Seorap.PlanEvent;
   task?: Seorap.PlanTask;
   bar: boolean;
-  /** 0(월) ~ 6(일) */
+  /** 그 주의 첫날이 0, 마지막 날이 6 */
   from: number;
   days: number;
   lane: number;
@@ -25,14 +25,14 @@ export interface Segment {
   toNext: boolean;
 }
 
-export const weekDays = (monday: string): string[] =>
-  Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+export const weekDays = (weekStart: string): string[] =>
+  Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
-/** 그 달을 덮는 주들의 월요일 (4~6개) */
+/** 그 달을 덮는 주들의 일요일 (4~6개) */
 export function monthWeeks(day: string): string[] {
   const month = day.slice(0, 7);
   const out: string[] = [];
-  let w = mondayOf(`${month}-01`);
+  let w = sundayOf(`${month}-01`);
   do {
     out.push(w);
     w = addDays(w, 7);
@@ -42,13 +42,13 @@ export function monthWeeks(day: string): string[] {
 
 /** 여러 날 막대 → 시간 순 일정 → 할 일 차례로, 비어 있는 가장 윗줄에 놓는다. */
 export function weekSegments(
-  monday: string,
+  weekStart: string,
   events: readonly Seorap.PlanEvent[],
   tasks: readonly Seorap.PlanTask[],
 ): Segment[] {
   const clip = (first: string, last: string) => {
-    const a = daysBetween(monday, first);
-    const b = daysBetween(monday, last);
+    const a = daysBetween(weekStart, first);
+    const b = daysBetween(weekStart, last);
     if (b < 0 || a > 6) return null;
     const from = Math.max(a, 0);
     return {
@@ -61,9 +61,9 @@ export function weekSegments(
   const bars: Omit<Segment, 'lane'>[] = [];
   const timed: Omit<Segment, 'lane'>[] = [];
   // 날짜 문자열 비교로 이 주의 일정만 먼저 고른다. 전부 계산하면 일정이 수천 개일 때 화면이 버벅인다.
-  const sunday = addDays(monday, 6);
+  const weekEnd = addDays(weekStart, 6);
   const sorted = events
-    .filter((e) => e.start <= sunday && e.end >= monday)
+    .filter((e) => e.start <= weekEnd && e.end >= weekStart)
     .map((e) => ({ e, ...spanOf(e) }))
     .sort((a, b) => a.from - b.from || b.to - a.to);
   for (const { e } of sorted) {
@@ -79,7 +79,7 @@ export function weekSegments(
   }
   const todo: Omit<Segment, 'lane'>[] = [];
   for (const t of tasks) {
-    if (!t.day || t.day < monday || t.day > sunday) continue;
+    if (!t.day || t.day < weekStart || t.day > weekEnd) continue;
     const pos = clip(t.day, t.day);
     if (pos) todo.push({ key: `task:${t.id}`, task: t, bar: false, ...pos });
   }
@@ -118,6 +118,30 @@ export function fitSegments(
   });
   return { shown, hidden };
 }
+
+/**
+ * 월 보기에서 다른 달에 걸친 만큼을 흐리게 하는 스타일. 이 달 안의 것이면 undefined.
+ * 한 주에 달은 한 번만 바뀌므로 다른 달은 늘 왼쪽이나 오른쪽 한쪽에 몰려 있다.
+ */
+export function otherMonthStyle(
+  s: Pick<Segment, 'from' | 'days'>,
+  weekStart: string,
+  month: string,
+): { opacity: number } | { maskImage: string } | undefined {
+  const out = Array.from(
+    { length: s.days },
+    (_, i) => !addDays(weekStart, s.from + i).startsWith(month),
+  );
+  const n = out.filter(Boolean).length;
+  if (!n) return undefined;
+  if (n === s.days) return { opacity: OTHER_MONTH };
+  const side = out[0] ? 'right' : 'left';
+  const at = `${(n / s.days) * 100}%`;
+  return {
+    maskImage: `linear-gradient(to ${side}, rgb(0 0 0 / ${OTHER_MONTH}) ${at}, #000 ${at})`,
+  };
+}
+const OTHER_MONTH = 0.4;
 
 /** 하루 시간표의 칸. top·height 는 분, col/cols 는 겹친 일정끼리 나눠 쓰는 자리. */
 export interface Block {

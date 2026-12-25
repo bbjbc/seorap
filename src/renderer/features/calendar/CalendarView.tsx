@@ -1,5 +1,5 @@
 // 캘린더: 월 보기와 주 보기. 일정과, 날짜가 있는 할 일을 같이 보여 준다.
-import { addDays, addMonths, dayOf, mondayOf } from '../../../shared/plan';
+import { addDays, addMonths, dayOf, sundayOf } from '../../../shared/plan';
 import { IconChevronLeft, IconChevronRight } from '../../components/icons';
 import { SegControl } from '../../components/SegControl';
 import { fmtMonth, fmtWeek } from '../../lib/format';
@@ -56,7 +56,7 @@ const Calendar = () => {
         <span className="pane-title" id="calTitle">
           {view === 'month'
             ? fmtMonth(day, lang)
-            : fmtWeek(mondayOf(day), lang)}
+            : fmtWeek(sundayOf(day), lang)}
         </span>
         <button
           type="button"
@@ -87,7 +87,7 @@ const Calendar = () => {
       {view === 'month' ? (
         <MonthGrid day={day} today={today} />
       ) : (
-        <WeekGrid monday={mondayOf(day)} now={now} />
+        <WeekGrid sunday={sundayOf(day)} now={now} />
       )}
     </>
   );

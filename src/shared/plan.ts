@@ -48,7 +48,9 @@ export const daysBetween = (from: string, to: string): number =>
 /** 월요일 0 … 일요일 6 */
 export const weekdayOf = (day: string): number =>
   (new Date(toMin(day) * MIN_MS).getUTCDay() + 6) % 7;
-export const mondayOf = (day: string): string => addDays(day, -weekdayOf(day));
+/** 캘린더와 플래너의 한 주는 일요일에 시작한다. */
+export const sundayOf = (day: string): string =>
+  addDays(day, -((weekdayOf(day) + 1) % 7));
 
 /** 달을 옮긴다. 결과는 그 달 1일. */
 export function addMonths(day: string, n: number): string {

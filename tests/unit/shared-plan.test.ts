@@ -9,7 +9,7 @@ import {
   isDay,
   isTime,
   lastDayOf,
-  mondayOf,
+  sundayOf,
   taskAlarmAt,
 } from '../../src/shared/plan';
 import { planEvent, planTask } from './plan-helpers';
@@ -22,9 +22,9 @@ describe('days', () => {
     expect(addMonths('2027-01-31', -1)).toBe('2026-12-01');
   });
 
-  it('starts the week on Monday', () => {
-    expect(mondayOf('2026-12-14')).toBe('2026-12-14');
-    expect(mondayOf('2026-12-20')).toBe('2026-12-14');
+  it('starts the week on Sunday', () => {
+    expect(sundayOf('2026-12-20')).toBe('2026-12-20');
+    expect(sundayOf('2026-12-19')).toBe('2026-12-13');
   });
 
   it('rejects dates and times that do not exist', () => {

@@ -16,18 +16,18 @@ const FIRST_HOUR = 8;
 const SNAP_MIN = 30;
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 
-export const WeekGrid = ({ monday, now }: { monday: string; now: number }) => {
+export const WeekGrid = ({ sunday, now }: { sunday: string; now: number }) => {
   const t = useT();
   const lang = useLang();
   const events = usePlannerStore((s) => s.events);
   const tasks = usePlannerStore((s) => s.tasks);
   const ref = useRef<HTMLDivElement | null>(null);
   const labelOf = useDayLabels();
-  const days = weekDays(monday);
+  const days = weekDays(sunday);
   const date = new Date(now);
   const today = dayOf(date);
   // 시간이 정해진 일정은 아래 시간표에 있으니 위에는 막대와 할 일만 둔다.
-  const top = weekSegments(monday, events.filter(isBar), tasks);
+  const top = weekSegments(sunday, events.filter(isBar), tasks);
 
   useEffect(() => {
     if (ref.current) ref.current.scrollTop = px(FIRST_HOUR * 60) - 8;

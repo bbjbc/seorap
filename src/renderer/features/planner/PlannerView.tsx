@@ -1,5 +1,5 @@
-// 주간 플래너: 월~일 일곱 칸과 '날짜 미정', 그리고 지난 날짜에 못 끝낸 할 일.
-import { addDays, dayOf, mondayOf } from '../../../shared/plan';
+// 주간 플래너: 일~토 일곱 칸과 '날짜 미정', 그리고 지난 날짜에 못 끝낸 할 일.
+import { addDays, dayOf, sundayOf } from '../../../shared/plan';
 import { IconChevronLeft, IconChevronRight } from '../../components/icons';
 import { fmtWeek, weekdayName } from '../../lib/format';
 import { useNow } from '../../lib/hooks';
@@ -32,8 +32,8 @@ const Planner = () => {
   const today = dayOf(new Date(useNow(30_000)));
   const day = usePlannerStore((s) => s.plannerDay) ?? today;
   const labelOf = useDayLabels();
-  const monday = mondayOf(day);
-  const days = weekDays(monday);
+  const sunday = sundayOf(day);
+  const days = weekDays(sunday);
   const undated = tasks.filter((x) => x.day === null);
   const overdue = overdueTasks(tasks, today);
   const week = tasks.filter((x) => x.day !== null && days.includes(x.day));
@@ -45,7 +45,7 @@ const Planner = () => {
           type="button"
           className="icon-btn"
           title={t('plan.prev_week')}
-          onClick={() => setDay(addDays(monday, -7))}
+          onClick={() => setDay(addDays(sunday, -7))}
         >
           <IconChevronLeft />
         </button>
@@ -53,11 +53,11 @@ const Planner = () => {
           type="button"
           className="icon-btn"
           title={t('plan.next_week')}
-          onClick={() => setDay(addDays(monday, 7))}
+          onClick={() => setDay(addDays(sunday, 7))}
         >
           <IconChevronRight />
         </button>
-        <span className="pane-title">{fmtWeek(monday, lang)}</span>
+        <span className="pane-title">{fmtWeek(sunday, lang)}</span>
         <button
           type="button"
           className="btn ghost small"

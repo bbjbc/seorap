@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { BrowserWindow } from 'electron';
 import type { DebugContext } from '../src/main/main';
-import { addDays, dayOf, mondayOf } from '../src/shared/plan';
+import { addDays, addMonths, dayOf, sundayOf } from '../src/shared/plan';
 
 export default async function run({
   app,
@@ -68,9 +68,8 @@ export default async function run({
   const formOpen = '#planForm:not([hidden]) form';
 
   const today = dayOf(new Date());
-  const monday = mondayOf(today);
   // 이번 달 한가운데 주. 다음 주까지 월 보기에 늘 들어 있어서 월말에 돌려도 결과가 같다.
-  const midweek = mondayOf(`${today.slice(0, 8)}15`);
+  const midweek = sundayOf(`${today.slice(0, 8)}15`);
 
   await waitFor('boot', () => js('!!window.__seorap?.booted()'));
   await js(`scrap.setSettings({ language: 'ko' })`);
@@ -86,14 +85,14 @@ export default async function run({
       js(`document.getElementById('pfError').textContent !== ''`),
     );
     await fill('#pfTitle', '제주 여행');
-    await fill('#pfStart', addDays(midweek, 5));
-    await fill('#pfEnd', addDays(midweek, 8));
+    await fill('#pfStart', addDays(midweek, 6));
+    await fill('#pfEnd', addDays(midweek, 9));
     await shot('form-event');
     await click('#pfAllDay');
     await click('#pfSave');
     await waitFor('saved', () => planner.get().events.length === 1);
     const e = planner.get().events[0];
-    assert(e?.allDay && e.end === addDays(midweek, 8), JSON.stringify(e));
+    assert(e?.allDay && e.end === addDays(midweek, 9), JSON.stringify(e));
     // 주를 넘기므로 막대가 두 토막으로 보인다.
     await waitFor('two pieces', () =>
       js(`document.querySelectorAll('[data-event="${e.id}"]').length === 2`),
@@ -151,7 +150,7 @@ export default async function run({
       await js(
         `['pfStart', 'pfStartTime', 'pfEndTime'].map((id) => document.getElementById(id).value)`,
       ),
-      [monday, '09:30', '10:30'],
+      [sundayOf(today), '09:30', '10:30'],
     );
     await js('__seorap.resetUi()');
     await click('#calView [data-v="month"]');
@@ -173,6 +172,49 @@ export default async function run({
     );
     for (const t of planner.get().tasks.slice(3))
       await js(`scrap.planner.remove('task', '${t.id}')`);
+  });
+
+  await check('what belongs to another month is dimmed', async () => {
+    // 1일이 일요일이 아닌 달을 고른다. 그래야 앞 달의 마지막 날이 같이 보인다.
+    let first = addMonths(today, 1);
+    let steps = 1;
+    while (sundayOf(first) === first) {
+      first = addMonths(first, 1);
+      steps++;
+    }
+    const eve = addDays(first, -1);
+    const base = {
+      allDay: true,
+      startTime: '09:00',
+      endTime: '10:00',
+      alarm: null,
+      link: null,
+      color: 'green',
+    };
+    for (const [title, start, end] of [
+      ['지난달', eve, eve],
+      ['걸친 일정', eve, first],
+      ['이번 달', first, first],
+    ])
+      await js(
+        `scrap.planner.saveEvent(${JSON.stringify({ ...base, title, start, end })})`,
+      );
+    await js(`__seorap.setMode('calendar')`);
+    await click('#calView [data-v="month"]');
+    for (let i = 0; i < steps; i++) await click('#calNext');
+    const look = (title: string): Promise<unknown> =>
+      js(`(() => {
+        const s = getComputedStyle(document.querySelector('.cal-chip[title="${title}"]'));
+        return [Number(s.opacity) < 1, s.maskImage !== 'none'];
+      })()`);
+    await waitFor('shown', () => has('.cal-chip[title="이번 달"]'));
+    await shot('other-month');
+    assert.deepStrictEqual(await look('지난달'), [true, false]);
+    assert.deepStrictEqual(await look('걸친 일정'), [false, true]);
+    assert.deepStrictEqual(await look('이번 달'), [false, false]);
+    for (const e of planner.get().events.slice(-3))
+      await js(`scrap.planner.remove('event', '${e.id}')`);
+    for (let i = 0; i < steps; i++) await click('#calPrev');
   });
 
   await check('holidays are marked, and can be turned off', async () => {

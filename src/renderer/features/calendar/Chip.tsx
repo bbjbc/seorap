@@ -4,8 +4,18 @@ import { openEvent, openTask } from '../plan/actions';
 import type { Segment } from '../plan/layout';
 
 /** row 는 격자에서 첫 줄이 몇 번째 행인지 (월 보기는 날짜 숫자가 1행이다). */
-export const Chip = ({ seg, row }: { seg: Segment; row: number }) => {
+export const Chip = ({
+  seg,
+  row,
+  dim,
+}: {
+  seg: Segment;
+  row: number;
+  /** 다른 달의 일정을 흐리게 하는 스타일 */
+  dim?: CSSProperties;
+}) => {
   const style: CSSProperties = {
+    ...dim,
     gridColumn: `${seg.from + 1} / span ${seg.days}`,
     gridRow: seg.lane + row,
   };

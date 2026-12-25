@@ -95,11 +95,11 @@ export function fmtMonth(day: string, lang: Lang): string {
 }
 
 /** "12월 14일~20일" */
-export const fmtWeek = (monday: string, lang: Lang): string =>
+export const fmtWeek = (weekStart: string, lang: Lang): string =>
   new Intl.DateTimeFormat(localeOf(lang), {
     month: 'long',
     day: 'numeric',
-  }).formatRange(dateOf(monday), dateOf(addDays(monday, 6)));
+  }).formatRange(dateOf(weekStart), dateOf(addDays(weekStart, 6)));
 
 /** 메모 목록의 날짜 그룹 이름 */
 export function groupOf(ts: number, lang: Lang): string {

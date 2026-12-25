@@ -7,6 +7,7 @@ import { openNew } from '../plan/actions';
 import {
   fitSegments,
   monthWeeks,
+  otherMonthStyle,
   weekDays,
   weekSegments,
 } from '../plan/layout';
@@ -40,7 +41,7 @@ export const MonthGrid = ({ day, today }: { day: string; today: string }) => {
     <div className="mo">
       <div className="mo-head">
         {weekDays(weeks[0] ?? day).map((d, i) => (
-          <span key={d} className={i === 5 ? 'sat' : i === 6 ? 'sun' : ''}>
+          <span key={d} className={i === 0 ? 'sun' : i === 6 ? 'sat' : ''}>
             {weekdayName(d, lang)}
           </span>
         ))}
@@ -50,7 +51,7 @@ export const MonthGrid = ({ day, today }: { day: string; today: string }) => {
           weeks.map((w) => (
             <MonthWeek
               key={w}
-              monday={w}
+              sunday={w}
               month={day.slice(0, 7)}
               today={today}
               rows={rows}
@@ -62,12 +63,12 @@ export const MonthGrid = ({ day, today }: { day: string; today: string }) => {
 };
 
 const MonthWeek = ({
-  monday,
+  sunday,
   month,
   today,
   rows,
 }: {
-  monday: string;
+  sunday: string;
   month: string;
   today: string;
   rows: number;
@@ -76,7 +77,7 @@ const MonthWeek = ({
   const events = usePlannerStore((s) => s.events);
   const tasks = usePlannerStore((s) => s.tasks);
   const { shown, hidden } = fitSegments(
-    weekSegments(monday, events, tasks),
+    weekSegments(sunday, events, tasks),
     rows,
   );
   const labelOf = useDayLabels();
@@ -88,13 +89,13 @@ const MonthWeek = ({
 
   return (
     <div className="mo-week">
-      {weekDays(monday).map((d, i) => {
+      {weekDays(sunday).map((d, i) => {
         const label = labelOf(d);
         const cls = [
           'mo-day',
           d.startsWith(month) ? '' : 'out',
           d === today ? 'today' : '',
-          label?.holiday || i === 6 ? 'off' : i === 5 ? 'sat' : '',
+          label?.holiday || i === 0 ? 'off' : i === 6 ? 'sat' : '',
         ];
         return (
           <div
@@ -113,15 +114,24 @@ const MonthWeek = ({
         );
       })}
       {shown.map((s) => (
-        <Chip key={s.key} seg={s} row={2} />
+        <Chip
+          key={s.key}
+          seg={s}
+          row={2}
+          dim={otherMonthStyle(s, sunday, month)}
+        />
       ))}
-      {weekDays(monday).map((d, i) =>
+      {weekDays(sunday).map((d, i) =>
         hidden[i] ? (
           <button
             key={d}
             type="button"
             className="mo-more"
-            style={{ gridColumn: i + 1, gridRow: rows + 1 }}
+            style={{
+              gridColumn: i + 1,
+              gridRow: rows + 1,
+              ...otherMonthStyle({ from: i, days: 1 }, sunday, month),
+            }}
             onClick={() => showWeek(d)}
           >
             {t('plan.more', { n: hidden[i] })}

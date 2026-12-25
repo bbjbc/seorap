@@ -15,6 +15,7 @@ import {
   dayBlocks,
   fitSegments,
   monthWeeks,
+  otherMonthStyle,
   overdueTasks,
   weekSegments,
 } from '../../../src/renderer/features/plan/layout';
@@ -24,15 +25,15 @@ import { planEvent, planTask } from '../plan-helpers';
 const MONDAY = '2026-12-14';
 
 describe('monthWeeks', () => {
-  it('covers the month and nothing more', () => {
+  it('covers the month in weeks that start on Sunday', () => {
     expect(monthWeeks('2026-12-19')).toEqual([
-      '2026-11-30',
-      '2026-12-07',
-      '2026-12-14',
-      '2026-12-21',
-      '2026-12-28',
+      '2026-11-29',
+      '2026-12-06',
+      '2026-12-13',
+      '2026-12-20',
+      '2026-12-27',
     ]);
-    expect(monthWeeks('2027-02-10')).toHaveLength(4);
+    expect(monthWeeks('2026-02-10')).toHaveLength(4);
     expect(monthWeeks('2026-08-01')).toHaveLength(6);
   });
 });
@@ -74,6 +75,28 @@ describe('weekSegments', () => {
       [free.id, 0],
       ['task', 2],
     ]);
+  });
+});
+
+describe('otherMonthStyle', () => {
+  // 2026-12-27(일) ~ 2027-01-02(토)
+  const style = (from: number, days: number, month: string): unknown =>
+    otherMonthStyle({ from, days }, '2026-12-27', month);
+
+  it('dims only what falls in another month', () => {
+    expect(style(3, 1, '2027-01')).toEqual({ opacity: 0.4 });
+    expect(style(3, 1, '2026-12')).toBeUndefined();
+    expect(style(5, 2, '2027-01')).toBeUndefined();
+  });
+
+  it('dims just the far side of an event that crosses the month', () => {
+    // 12/30 ~ 1/2
+    expect(style(3, 4, '2027-01')).toEqual({
+      maskImage: 'linear-gradient(to right, rgb(0 0 0 / 0.4) 50%, #000 50%)',
+    });
+    expect(style(3, 4, '2026-12')).toEqual({
+      maskImage: 'linear-gradient(to left, rgb(0 0 0 / 0.4) 50%, #000 50%)',
+    });
   });
 });
 
