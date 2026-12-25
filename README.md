@@ -73,14 +73,14 @@ Ctrl + Alt + V        Save whatever is on the clipboard. Toast only, window stay
 Ctrl + Alt + Space    Show / hide the Seorap window
 ```
 
-With the window open you can also drop files or images onto it, press `Ctrl+V`, or type a line in the top box and press `Enter`.
+With the window open you can also drop files or images onto it, or press `Ctrl+V` on the board.
 
 **3. Take things out**
 
 ```
 click a card          Copied to the clipboard
 drag a card           Lands in Slack, Explorer or mail as a file
-double-click          Images open large, text opens in the notes editor, links open in the browser
+double-click          Images open large, text opens in the notes editor, links show their details
 ```
 
 **4. Notes and vault**
@@ -115,7 +115,7 @@ More screenshots are in [docs/screenshots](docs/screenshots).
 | `Ctrl+1` `Ctrl+2` `Ctrl+3` | Board / Notes / Calendar | App |
 | `Ctrl+4` `Ctrl+5` | Planner / Vault | App |
 | `Ctrl+K` | Quick open | App |
-| `Ctrl+N` | New note / event / to-do (depends on the view) | App |
+| `Ctrl+N` | New note / event / to-do / vault entry (depends on the view) | App |
 | `Ctrl+V` | Paste clipboard as an item (board) | App |
 | `Ctrl+F` | Search | App |
 | `Ctrl+,` | Settings | App |
@@ -179,7 +179,7 @@ npm run build      # installer + portable exe into dist/
 npm run icons      # assets/icon.svg → icon.png / icon.ico
 ```
 
-Electron 44 + React 19 + TypeScript (strict), built with [electron-vite](https://electron-vite.org). [Biome](https://biomejs.dev) formats, sorts imports and runs the type-free lint rules; ESLint keeps only the type-aware rules that forbid `any` and unhandled promises, plus the React Compiler rules. Shared types live in a global `Seorap` namespace ([`src/shared/types.d.ts`](src/shared/types.d.ts)), and IPC is a map from channel name to argument and result types, so a main handler and a preload call that disagree fail at compile time. The renderer keeps its state in small Zustand stores, its side effects in per-feature `actions.ts` modules, and its views in arrow-function components; the main process never changed.
+Electron 44 + React 19 + TypeScript (strict), built with [electron-vite](https://electron-vite.org). [Biome](https://biomejs.dev) formats, sorts imports and runs the type-free lint rules; ESLint keeps only the type-aware rules that forbid `any` and unhandled promises, plus the React Compiler rules. Shared types live in a global `Seorap` namespace ([`src/shared/types.d.ts`](src/shared/types.d.ts)), and IPC is a map from channel name to argument and result types, so a main handler and a preload call that disagree fail at compile time. The renderer keeps its state in small Zustand stores, its side effects in per-feature `actions.ts` modules, and its views in arrow-function components.
 
 ```
 src/shared/             types.d.ts (items, settings, IPC channels, API), locales.ts (ko/en strings)

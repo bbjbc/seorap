@@ -73,14 +73,14 @@ Ctrl + Alt + V        클립보드 내용 저장. 알림만 뜨고 창은 그대
 Ctrl + Alt + Space    창 열기 / 닫기
 ```
 
-창이 열려 있으면 파일이나 이미지를 끌어다 놓거나, `Ctrl+V`를 누르거나, 상단 입력창에 한 줄 적고 `Enter`를 눌러도 됩니다.
+창이 열려 있으면 파일이나 이미지를 끌어다 놓거나, 보드에서 `Ctrl+V`를 눌러도 됩니다.
 
 **3. 꺼내기**
 
 ```
 카드 클릭             클립보드로 복사
 카드 드래그           슬랙, 탐색기, 메일 창에 파일로 드롭
-더블클릭              이미지는 크게 보기, 텍스트는 메모 편집기, 링크는 브라우저
+더블클릭              이미지는 크게 보기, 텍스트는 메모 편집기, 링크는 자세히 보기
 ```
 
 **4. 메모와 금고**
@@ -115,7 +115,7 @@ Ctrl + 5                       금고. 처음에 마스터 비밀번호를 만�
 | `Ctrl+1` `Ctrl+2` `Ctrl+3` | 보드 / 메모 / 캘린더 | 앱 |
 | `Ctrl+4` `Ctrl+5` | 플래너 / 금고 | 앱 |
 | `Ctrl+K` | 빠른 찾기 | 앱 |
-| `Ctrl+N` | 새 메모 / 일정 / 할 일 (지금 화면에 따라) | 앱 |
+| `Ctrl+N` | 새 메모 / 일정 / 할 일 / 금고 항목 (지금 화면에 따라) | 앱 |
 | `Ctrl+V` | 클립보드 붙여 저장 (보드) | 앱 |
 | `Ctrl+F` | 검색 | 앱 |
 | `Ctrl+,` | 설정 | 앱 |
@@ -179,7 +179,7 @@ npm run build      # dist/ 에 설치형 + 포터블 exe
 npm run icons      # assets/icon.svg → icon.png / icon.ico
 ```
 
-Electron 44 + React 19 + TypeScript(strict), [electron-vite](https://electron-vite.org)로 빌드합니다. 포맷·import 정렬·타입이 필요 없는 린트는 [Biome](https://biomejs.dev)가 맡고, ESLint에는 `any`와 처리하지 않은 프로미스를 막는 타입 인지 규칙과 React Compiler 규칙만 남겼습니다. 공유 타입은 전역 `Seorap` 네임스페이스([`src/shared/types.d.ts`](src/shared/types.d.ts))에 있고, IPC는 채널 이름 → 인자, 결과 타입 맵으로 정의되어 있어 메인과 preload가 어긋나면 컴파일 에러가 납니다. 렌더러는 상태를 작은 Zustand 스토어에, 부수 효과를 기능별 `actions.ts`에, 화면을 화살표 함수 컴포넌트에 둡니다. 메인 프로세스는 바뀌지 않았습니다.
+Electron 44 + React 19 + TypeScript(strict), [electron-vite](https://electron-vite.org)로 빌드합니다. 포맷·import 정렬·타입이 필요 없는 린트는 [Biome](https://biomejs.dev)가 맡고, ESLint에는 `any`와 처리하지 않은 프로미스를 막는 타입 인지 규칙과 React Compiler 규칙만 남겼습니다. 공유 타입은 전역 `Seorap` 네임스페이스([`src/shared/types.d.ts`](src/shared/types.d.ts))에 있고, IPC는 채널 이름 → 인자, 결과 타입 맵으로 정의되어 있어 메인과 preload가 어긋나면 컴파일 에러가 납니다. 렌더러는 상태를 작은 Zustand 스토어에, 부수 효과를 기능별 `actions.ts`에, 화면을 화살표 함수 컴포넌트에 둡니다.
 
 ```
 src/shared/             types.d.ts(항목, 설정, IPC 채널, API), locales.ts(한/영 문자열), plan.ts(날짜 계산)
