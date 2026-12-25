@@ -1010,8 +1010,10 @@ function showContextMenu(ids: string[], inNote = false): void {
     tpl.push({
       label: t('menu.copy'),
       click: () =>
-        void copyItem(one.id).then(() =>
-          send('ui:flash', { text: t('flash.copied') }),
+        void copyItem(one.id).then((ok) =>
+          send('ui:flash', {
+            text: t(ok ? 'flash.copied' : 'flash.copy_failed'),
+          }),
         ),
     });
     if (inNote) {

@@ -106,7 +106,7 @@ export const Rail = () => {
         type="button"
         className="rail-btn nodrag"
         id="railSettings"
-        title={t('rail.settings')}
+        title={t('rail.settings_title')}
         onClick={() => void openSettings()}
       >
         <IconSettings />

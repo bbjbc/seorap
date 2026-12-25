@@ -49,10 +49,13 @@ const SEORAP_KO = {
   'rail.vault': '금고',
   'rail.vault_title': '금고 (Ctrl+5)',
   'rail.clipboard': '클립보드',
-  'rail.clipboard_title': '지금 클립보드에 있는 내용을 보드에 저장 (Ctrl+V)',
+  'rail.clipboard_title':
+    '지금 클립보드에 있는 내용을 보드에 저장 (보드에서는 Ctrl+V)',
   'rail.settings': '설정',
+  'rail.settings_title': '설정 (Ctrl+,)',
   'rail.update': '새 버전',
-  'rail.update_title': '새 버전 {v}이 나왔어요. 클릭하면 받기 페이지로 갑니다.',
+  'rail.update_title':
+    '새 버전이 나왔어요 ({v}). 클릭하면 받기 페이지로 갑니다.',
 
   // 보드
   'board.search_ph': '검색 (Ctrl+F)',
@@ -188,7 +191,7 @@ const SEORAP_KO = {
   'vault.how_5':
     '이 PC에 이미 악성코드가 있다면 어떤 앱도 안전하지 않아요. 핵심 계정은 전용 관리자를 함께 쓰세요.',
   'vault.search_ph': '이름, 아이디, 주소 검색',
-  'vault.new_title': '새 항목',
+  'vault.new_title': '새 항목 (Ctrl+N)',
   'vault.lock_now': '지금 잠그기',
   'vault.empty_list': '항목이 없어요.<br>+ 로 추가하세요.',
   'vault.f_name': '이름',
@@ -305,7 +308,7 @@ const SEORAP_KO = {
   'settings.update_now': '지금 확인',
   'settings.update_get': '새 버전 받기',
   'settings.update_get_v': 'v{v} 받기',
-  'settings.update_available': '새 버전 {v}이 있어요',
+  'settings.update_available': '새 버전이 있어요 ({v})',
   'settings.update_checking': '확인 중…',
   'settings.update_latest': '최신 버전이에요',
   'settings.update_failed': '확인하지 못했어요 ({e})',
@@ -384,6 +387,7 @@ const SEORAP_KO = {
   'plan.event': '일정',
   'plan.task': '할 일',
   'plan.new_event': '일정 추가',
+  'plan.new_event_title': '일정 추가 (Ctrl+N)',
   'plan.new_task': '할 일 추가',
   'plan.edit_event': '일정 수정',
   'plan.edit_task': '할 일 수정',
@@ -498,8 +502,10 @@ const SEORAP_EN: Record<LocaleKey, string> = {
   'rail.vault': 'Vault',
   'rail.vault_title': 'Vault (Ctrl+5)',
   'rail.clipboard': 'Clipboard',
-  'rail.clipboard_title': 'Save what is on the clipboard now (Ctrl+V)',
+  'rail.clipboard_title':
+    'Save what is on the clipboard now (Ctrl+V on the board)',
   'rail.settings': 'Settings',
+  'rail.settings_title': 'Settings (Ctrl+,)',
   'rail.update': 'Update',
   'rail.update_title': 'Version {v} is out. Click to open the download page.',
 
@@ -633,7 +639,7 @@ const SEORAP_EN: Record<LocaleKey, string> = {
   'vault.how_5':
     'If this PC is already compromised, no app is safe. Keep critical accounts in a dedicated password manager too.',
   'vault.search_ph': 'Search name, username, URL',
-  'vault.new_title': 'New entry',
+  'vault.new_title': 'New entry (Ctrl+N)',
   'vault.lock_now': 'Lock now',
   'vault.empty_list': 'No entries.<br>Add one with +.',
   'vault.f_name': 'Name',
@@ -827,6 +833,7 @@ const SEORAP_EN: Record<LocaleKey, string> = {
   'plan.event': 'Event',
   'plan.task': 'To-do',
   'plan.new_event': 'New event',
+  'plan.new_event_title': 'New event (Ctrl+N)',
   'plan.new_task': 'New to-do',
   'plan.edit_event': 'Edit event',
   'plan.edit_task': 'Edit to-do',

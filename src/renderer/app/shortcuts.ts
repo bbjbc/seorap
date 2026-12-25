@@ -19,12 +19,17 @@ import { closeForm, openNew } from '../features/plan/actions';
 import { cancelPrompt } from '../features/prompt/actions';
 import { openSettings } from '../features/settings/actions';
 import { grabClipboard, setMode } from '../features/shell/actions';
-import { flushVaultSave, vaultSearchHandle } from '../features/vault/actions';
+import {
+  flushVaultSave,
+  newEntry,
+  vaultSearchHandle,
+} from '../features/vault/actions';
 import { api } from '../lib/api';
 import { blurActive, isTyping } from '../lib/dom';
 import { useBoardStore } from '../stores/board';
 import { useNotesStore } from '../stores/notes';
 import { topModal, useUiStore } from '../stores/ui';
+import { useVaultStore } from '../stores/vault';
 
 // 숫자는 왼쪽 레일(Rail.tsx)의 위아래 순서와 같다.
 const MODE_KEYS: Partial<Record<string, Seorap.Mode>> = {
@@ -82,7 +87,10 @@ function onKeyDown(e: KeyboardEvent): void {
   if (open) return;
 
   const mod = e.ctrlKey || e.metaKey;
-  if (mod && e.key === 'k') {
+  // CapsLock 이 켜져 있으면 e.key 가 대문자로 온다.
+  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  const plain = mod && !e.shiftKey;
+  if (plain && key === 'k') {
     e.preventDefault();
     ui.setSwitcherOpen(true);
     return;
@@ -93,19 +101,25 @@ function onKeyDown(e: KeyboardEvent): void {
     setMode(target);
     return;
   }
-  if (mod && e.key === 'n' && ui.mode === 'notes') {
+  if (plain && key === 'n' && ui.mode === 'notes') {
     e.preventDefault();
     showNoteSidebar();
     void newNote();
     return;
   }
   if (
-    mod &&
-    e.key === 'n' &&
+    plain &&
+    key === 'n' &&
     (ui.mode === 'calendar' || ui.mode === 'planner')
   ) {
     e.preventDefault();
     openNew(ui.mode === 'calendar' ? 'event' : 'task');
+    return;
+  }
+  if (plain && key === 'n' && ui.mode === 'vault') {
+    e.preventDefault();
+    // 누르고 있는 동안 빈 항목이 줄줄이 생기지 않게 한다.
+    if (!e.repeat && useVaultStore.getState().status?.unlocked) void newEntry();
     return;
   }
   if (mod && e.key === '\\' && ui.mode === 'notes') {
@@ -113,7 +127,7 @@ function onKeyDown(e: KeyboardEvent): void {
     toggleNoteSidebar();
     return;
   }
-  if (mod && (e.key === 'f' || e.key === 'F')) {
+  if (mod && key === 'f') {
     e.preventDefault();
     if (ui.mode === 'board') boardSearchHandle.get()?.focus();
     else if (ui.mode === 'notes') {
@@ -128,7 +142,7 @@ function onKeyDown(e: KeyboardEvent): void {
     return;
   }
   if (
-    (e.key === 'F3' || (mod && e.key === 'g')) &&
+    (e.key === 'F3' || (mod && key === 'g')) &&
     ui.mode === 'notes' &&
     notes.find.open
   ) {
@@ -144,18 +158,18 @@ function onKeyDown(e: KeyboardEvent): void {
   if (ui.mode !== 'board' || isTyping()) return;
 
   const board = useBoardStore.getState();
-  if (mod && e.key === 'v') {
+  if (plain && key === 'v') {
     e.preventDefault();
     void grabClipboard();
     return;
   }
-  if (mod && e.key === 'a') {
+  if (plain && key === 'a') {
     e.preventDefault();
     selectAllVisible();
     return;
   }
   const only = board.selected.size === 1 ? [...board.selected][0] : undefined;
-  if (mod && e.key === 'c' && only) {
+  if (plain && key === 'c' && only) {
     e.preventDefault();
     void copyCard(only);
     return;

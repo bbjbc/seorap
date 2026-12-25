@@ -79,6 +79,7 @@ const Calendar = () => {
           type="button"
           className="btn primary small"
           id="calNew"
+          title={t('plan.new_event_title')}
           onClick={() => openNew('event')}
         >
           {t('plan.add_event')}
