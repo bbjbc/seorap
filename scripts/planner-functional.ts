@@ -293,6 +293,72 @@ export default async function run({
     }
   });
 
+  await check('shortcuts work with CapsLock on', async () => {
+    // CapsLock 이 켜진 것처럼 대문자 key 를 보낸다.
+    const press = (key: string): Promise<unknown> =>
+      js(
+        `document.dispatchEvent(new KeyboardEvent('keydown', { key: '${key}', ctrlKey: true, cancelable: true }))`,
+      );
+    await js(`__seorap.setMode('calendar')`);
+    await press('N');
+    await waitFor('event form', () => has(formOpen));
+    await js('__seorap.resetUi()');
+    await press('K');
+    await waitFor('switcher', () => has('#switcher:not([hidden])'));
+  });
+
+  await check('Ctrl+N adds a vault entry only when unlocked', async () => {
+    const press = (): Promise<unknown> =>
+      js(
+        `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', ctrlKey: true, cancelable: true }))`,
+      );
+    const count = (): Promise<unknown> => js('__seorap.vaultEntryIds().length');
+    await js(`__seorap.setMode('vault')`);
+    await press();
+    assert.strictEqual(await count(), 0);
+    await js(`scrap.vault.setup('Correct-Horse-Battery-9')`);
+    await js('__seorap.refreshVault()');
+    await press();
+    await waitFor('entry', async () => (await count()) === 1);
+    await js('scrap.vault.lock()');
+  });
+
+  await check('Sundays and Saturdays are colored in every view', async () => {
+    const tones = (selector: string): Promise<unknown> =>
+      js(
+        `[...document.querySelectorAll('${selector}')].map((el) => getComputedStyle(el).color)`,
+      );
+    await js(`scrap.setSettings({ calendar: { holidays: false } })`);
+    await js(`__seorap.setMode('planner')`);
+    await waitFor('planner', () => has('.pl-day'));
+    // 오늘 칸은 강조색이라 다음 주를 본다.
+    await click('#viewPlanner .icon-btn:nth-of-type(2)');
+    await waitFor('next week', async () => !(await has('.pl-day.today')));
+    const planner7 = (await tones('.pl-day header b')) as string[];
+    await shot('planner-weekend');
+    await js(`__seorap.setMode('calendar')`);
+    await click('#calView button:last-child');
+    await waitFor('week', () => has('.wk-head b'));
+    await click('#calNext');
+    await waitFor('next week', async () => !(await has('.wk-head .today')));
+    const week7 = (await tones('.wk-head b')) as string[];
+    await shot('week-weekend');
+    for (const c of [planner7, week7]) {
+      assert.strictEqual(c.length, 7);
+      assert.strictEqual(c[0], 'rgb(255, 123, 123)');
+      assert.notStrictEqual(c[6], c[1]);
+      assert.notStrictEqual(c[6], c[0]);
+    }
+    await click('#calView button:first-child');
+    await js(
+      `document.querySelectorAll('.viewbar .btn.ghost').forEach((b) => b.click())`,
+    );
+    await js(`__seorap.setMode('planner')`);
+    await waitFor('planner', () => has('.pl-day'));
+    await js(`document.querySelector('#viewPlanner .viewbar .btn').click()`);
+    await js(`scrap.setSettings({ calendar: { holidays: true } })`);
+  });
+
   await check('half-typed to-dos survive leaving with a shortcut', async () => {
     await js(`__seorap.setMode('planner')`);
     await click(`[data-day="${today}"] .pl-add`);

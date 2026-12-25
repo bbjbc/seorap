@@ -6,7 +6,7 @@ import { useNow } from '../../lib/hooks';
 import { useLang, useT } from '../../lib/i18n';
 import { usePlannerStore } from '../../stores/planner';
 import { useMode } from '../../stores/ui';
-import { overdueTasks, weekDays } from '../plan/layout';
+import { dayTone, overdueTasks, weekDays } from '../plan/layout';
 import { useDayLabels } from '../plan/useDayLabels';
 import { TaskCard } from './TaskCard';
 import { TaskList } from './TaskList';
@@ -94,7 +94,7 @@ const Planner = () => {
           <TaskList day={null} tasks={undated} />
         </aside>
         <div className="pl-days">
-          {days.map((d) => {
+          {days.map((d, i) => {
             const list = week.filter((x) => x.day === d);
             const label = labelOf(d);
             const done = list.filter((x) => x.done).length;
@@ -105,14 +105,18 @@ const Planner = () => {
                 className={`pl-day${d === today ? ' today' : ''}`}
               >
                 <header
-                  className={label?.holiday ? 'off' : ''}
+                  className={dayTone(i, label?.holiday)}
                   title={label?.title}
                 >
                   {weekdayName(d, lang)}
                   {d === today && ` · ${t('common.today')}`}
                   <b>
                     {Number(d.slice(8))}
-                    {label && <em>{label.text}</em>}
+                    {label && (
+                      <em className={label.holiday ? 'off' : ''}>
+                        {label.text}
+                      </em>
+                    )}
                   </b>
                   <div className="pl-progress">
                     <i

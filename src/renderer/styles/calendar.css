@@ -58,7 +58,8 @@
 .wk-head b { display: block; font-size: 16px; font-weight: 600; color: var(--text); }
 .wk-head > div { min-width: 0; }
 .wk-head em { display: block; font-size: 10px; font-style: normal; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wk-head .off b, .wk-head .off em { color: #ff7b7b; }
+.wk-head .sat b { color: var(--blue); }
+.wk-head .off b, .wk-head em.off { color: #ff7b7b; }
 .wk-head .today b { color: var(--accent); }
 .wk-allday { border-top: 1px solid var(--line); }
 .wk-allday > span { font-size: 10px; color: var(--muted); text-align: right; padding: 5px 6px 0 0; }

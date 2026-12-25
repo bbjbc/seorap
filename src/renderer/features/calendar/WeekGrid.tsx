@@ -5,7 +5,7 @@ import { weekdayName } from '../../lib/format';
 import { useLang, useT } from '../../lib/i18n';
 import { usePlannerStore } from '../../stores/planner';
 import { openEvent, openNew } from '../plan/actions';
-import { dayBlocks, weekDays, weekSegments } from '../plan/layout';
+import { dayBlocks, dayTone, weekDays, weekSegments } from '../plan/layout';
 import { useDayLabels } from '../plan/useDayLabels';
 import { Chip } from './Chip';
 
@@ -47,17 +47,19 @@ export const WeekGrid = ({ sunday, now }: { sunday: string; now: number }) => {
       <div className="wk-top">
         <div className="wk-row wk-head">
           <span />
-          {days.map((d) => {
+          {days.map((d, i) => {
             const label = labelOf(d);
             return (
               <div
                 key={d}
-                className={`${d === today ? 'today' : ''}${label?.holiday ? ' off' : ''}`}
+                className={`${d === today ? 'today ' : ''}${dayTone(i, label?.holiday)}`}
                 title={label?.title}
               >
                 {weekdayName(d, lang)}
                 <b>{Number(d.slice(8))}</b>
-                {label && <em>{label.text}</em>}
+                {label && (
+                  <em className={label.holiday ? 'off' : ''}>{label.text}</em>
+                )}
               </div>
             );
           })}

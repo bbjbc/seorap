@@ -5,6 +5,7 @@ import { useLang, useT } from '../../lib/i18n';
 import { usePlannerStore } from '../../stores/planner';
 import { openNew } from '../plan/actions';
 import {
+  dayTone,
   fitSegments,
   monthWeeks,
   otherMonthStyle,
@@ -95,7 +96,7 @@ const MonthWeek = ({
           'mo-day',
           d.startsWith(month) ? '' : 'out',
           d === today ? 'today' : '',
-          label?.holiday || i === 0 ? 'off' : i === 6 ? 'sat' : '',
+          dayTone(i, label?.holiday),
         ];
         return (
           <div

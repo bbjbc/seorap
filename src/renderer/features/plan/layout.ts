@@ -193,6 +193,10 @@ export function dayBlocks(
   return blocks;
 }
 
+/** 날짜 숫자의 색. 일요일과 공휴일은 빨강(off), 토요일은 파랑(sat). weekday 는 일요일이 0. */
+export const dayTone = (weekday: number, holiday = false): string =>
+  holiday || weekday === 0 ? 'off' : weekday === 6 ? 'sat' : '';
+
 /** 지난 날짜에 못 끝낸 할 일. 오래된 것부터. */
 export const overdueTasks = (
   tasks: readonly Seorap.PlanTask[],
