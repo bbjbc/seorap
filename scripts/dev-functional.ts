@@ -1121,6 +1121,12 @@ export default async function run({
         clickCount: 1,
         modifiers: type === 'mouseMove' ? ['leftbuttondown'] : [],
       });
+    // 선택된 글 위에서 끌면 그 글을 옮기는 OS 드래그가 시작되고, 실제 마우스를 놓을 때까지 앱이 멈춘다.
+    // 다른 곳을 눌러 선택부터 푼다.
+    mouse('mouseDown', to);
+    mouse('mouseUp', to);
+    await waitFor('selection cleared', () => js('getSelection().isCollapsed'));
+    await sleep(100);
     mouse('mouseDown', from);
     mouse('mouseMove', { x: from.x + 20, y: from.y + 10 });
     mouse('mouseMove', to);
@@ -1128,6 +1134,7 @@ export default async function run({
     await waitFor('dragged', () =>
       js("getSelection().toString().includes('three')"),
     );
+    await sleep(100); // 편집기가 selectionchange 를 받을 틈
     ctrl('C');
     await copied('drag, Ctrl+C');
     await waitFor('saved', () =>
