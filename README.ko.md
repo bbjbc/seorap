@@ -49,6 +49,8 @@
 <p>
   <img src="docs/screenshots/calendar.png" width="49%" alt="캘린더 월 보기">
   <img src="docs/screenshots/planner.png" width="49%" alt="주간 플래너">
+  <img src="docs/screenshots/notes.png" width="49%" alt="메모">
+  <img src="docs/screenshots/markdown.png" width="49%" alt="마크다운 뷰어">
 </p>
 
 ## Quickstart
@@ -218,7 +220,7 @@ git tag v0.4.0 && git push origin main v0.4.0
 
 ### 더 보기
 
-[**스크린샷**](docs/screenshots/): 보드, 메모, 캘린더, 플래너, 금고, 설정 화면. 영어 UI는 [docs/screenshots/en/](docs/screenshots/en/).
+[**스크린샷**](docs/screenshots/): 보드, 메모, 캘린더, 플래너, 마크다운, 금고, 설정 화면. 영어 UI는 [docs/screenshots/en/](docs/screenshots/en/).
 
 **로드맵**: 여러 PC 동시 사용을 위한 동기화 안전형 저장 구조, Windows 메모장의 저장하지 않은 탭 가져오기, 앱 잠금, 라이트 테마.
 

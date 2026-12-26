@@ -49,6 +49,8 @@ Things you only need for a while never have a place to go. So they end up as Sla
 <p>
   <img src="docs/screenshots/en/calendar.png" width="49%" alt="Calendar, month view">
   <img src="docs/screenshots/en/planner.png" width="49%" alt="Weekly planner">
+  <img src="docs/screenshots/en/notes.png" width="49%" alt="Notes">
+  <img src="docs/screenshots/en/markdown.png" width="49%" alt="Markdown viewer">
 </p>
 
 ## Quickstart
@@ -218,7 +220,7 @@ git tag v0.4.0 && git push origin main v0.4.0
 
 ### Explore
 
-[**Screenshots**](docs/screenshots/en/): board, notes, calendar, planner, vault and settings (Korean UI in [docs/screenshots/](docs/screenshots/)).
+[**Screenshots**](docs/screenshots/en/): board, notes, calendar, planner, Markdown, vault and settings (Korean UI in [docs/screenshots/](docs/screenshots/)).
 
 **Roadmap**: sync-safe storage for concurrent use across PCs, importing unsaved tabs from Windows Notepad, an app lock, a light theme.
 

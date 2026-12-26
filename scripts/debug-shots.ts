@@ -111,6 +111,14 @@ export default async function run({
   await js(`__seorap.setMode('planner');`);
   await sleep(600);
   await shot('10-planner');
+  await js(`scrap.docs.add(${JSON.stringify(seedDocs(out, lang === 'en'))})`);
+  await js(`__seorap.setMode('docs');`);
+  await sleep(900);
+  // 찍는 PC 의 폴더 경로에는 사용자 이름이 들어 있다.
+  await js(
+    `document.querySelector('.doc-dir').textContent = 'C:\\\\work\\\\guide'`,
+  );
+  await shot('11-markdown');
   await js(`__seorap.setMode('vault');`);
   await sleep(600);
   await shot('03-vault-setup');
@@ -232,4 +240,65 @@ function seedPlans(
   task(en ? 'Water the plants' : '화분 물 주기', 6);
   task(en ? 'Renew passport' : '여권 갱신', null);
   task(en ? 'Sort out photos' : '사진 정리', null);
+}
+
+/** 마크다운 화면에 넣을 예시 폴더와 파일을 만들고 그 경로를 돌려준다. */
+function seedDocs(out: string, en: boolean): string[] {
+  const root = path.join(out, 'docs-seed');
+  const write = (name: string, lines: string[]): string => {
+    const file = path.join(root, name);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, lines.join('\n'));
+    return file;
+  };
+  const code = [
+    '```ts',
+    'export async function deploy(host: string): Promise<void> {',
+    en ? '  // one server at a time' : '  // 한 대씩',
+    "  await run('systemctl restart app', { host });",
+    '}',
+    '```',
+  ];
+  const main = en
+    ? write('guide/1. Deploy.md', [
+        '# Deploy guide',
+        '',
+        'Servers go out **one at a time**. If something looks wrong, see [Rollback](2.%20Rollback.md).',
+        '',
+        '- [x] Back up the nginx config',
+        '- [x] Check the migration order',
+        '- [ ] Tell the team',
+        '',
+        '| Stage | Address | Servers |',
+        '|---|---|--:|',
+        '| Production | `app.example.com` | 4 |',
+        '| Staging | `staging.example.com` | 1 |',
+        '',
+        ...code,
+        '',
+        '> No deploys on Friday afternoons.',
+      ])
+    : write('guide/1. 배포.md', [
+        '# 배포 안내',
+        '',
+        '서버는 **한 대씩** 올립니다. 이상하면 [되돌리기](2.%20되돌리기.md)를 봅니다.',
+        '',
+        '- [x] nginx 설정 백업',
+        '- [x] 마이그레이션 순서 확인',
+        '- [ ] 팀에 공지',
+        '',
+        '| 환경 | 주소 | 대수 |',
+        '|---|---|--:|',
+        '| 운영 | `app.example.com` | 4 |',
+        '| 개발 | `staging.example.com` | 1 |',
+        '',
+        ...code,
+        '',
+        '> 금요일 오후에는 배포하지 않습니다.',
+      ]);
+  for (const n of en
+    ? ['2. Rollback', '3. Monitoring', '4. FAQ']
+    : ['2. 되돌리기', '3. 모니터링', '4. 자주 묻는 질문'])
+    write(`guide/${n}.md`, [`# ${n}`]);
+  return [path.dirname(main)];
 }
