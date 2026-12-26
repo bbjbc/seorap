@@ -1058,6 +1058,11 @@ export default async function run({
 
   // 버전 비교와 릴리스 파싱은 tests/unit/main/update.test.ts 가 본다.
   await check('a new version shows up as a button in the rail', async () => {
+    // CI 는 영어 Windows 다. 버튼 글자를 비교하므로 언어를 정해 둔다.
+    await js(`scrap.setSettings({ language: 'ko' })`);
+    await waitFor('ko applied', () =>
+      js("document.documentElement.lang === 'ko'"),
+    );
     assert.strictEqual(await js('__seorap.updateVisible()'), false);
     await js(
       `__seorap.showUpdate({ info: { version: '9.9.9', url: 'https://example.com', publishedAt: 0 }, inApp: true, phase: 'idle', percent: 0 })`,
