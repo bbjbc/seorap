@@ -3,6 +3,8 @@
 //   - 순수 텍스트: textarea 의 문자열 위치를 직접 세고, 강조는 FindHighlight 가 덧그린다.
 //   - 위지위그: Tiptap 의 FindAndReplace 확장에 맡기고 결과만 스토어로 옮겨 온다.
 // 어느 쪽이든 스토어의 find.matches 길이와 index 가 찾기 막대의 "3 / 12" 를 만든다.
+import { FindAndReplacePluginKey } from '@tiptap/extension-find-and-replace';
+import { TextSelection } from '@tiptap/pm/state';
 import type { Editor } from '@tiptap/react';
 import { flushSync } from 'react-dom';
 import { findItem } from '../../stores/items';
@@ -29,6 +31,17 @@ export function computeMatches(text: string, query: string): number[] {
   for (let i = hay.indexOf(q); i !== -1; i = hay.indexOf(q, i + q.length))
     out.push(i);
   return out;
+}
+
+/**
+ * 검색어를 넣는다. 결과는 바로 선다. 확장의 setSearchTerm 명령은 트랜잭션을 안에서 한 번, 끝나고 또 한 번
+ * 보낸다. 목록이나 코드 블록으로 끝나는 메모를 막 열었을 때는 첫 번째에서 편집기가 끝에 빈 문단을 붙이므로
+ * 두 번째가 "mismatched transaction" 으로 터지고 화면 전체가 사라진다. 그래서 직접 한 번만 보낸다.
+ */
+function setSearchTerm(ed: Editor, searchTerm: string): void {
+  ed.view.dispatch(
+    ed.state.tr.setMeta(FindAndReplacePluginKey, { searchTerm }),
+  );
 }
 
 /** 확장이 들고 있는 결과를 스토어로 옮긴다. 위치는 ProseMirror 좌표라 개수·순서에만 쓴다. */
@@ -89,27 +102,53 @@ export function setFindQuery(query: string): void {
   findStep(1);
 }
 
+/** 다음에 앉을 일치. 아직 앉은 곳이 없으면(index < 0) 커서 자리에서 가장 가까운 것부터, 이후엔 순환한다. */
+export function nextMatch(
+  matches: readonly number[],
+  index: number,
+  dir: 1 | -1,
+  cursor: number,
+): number {
+  if (index >= 0 && index < matches.length)
+    return (index + dir + matches.length) % matches.length;
+  const first = matches.findIndex((m) => m >= cursor);
+  if (dir === 1) return first === -1 ? 0 : first;
+  return first <= 0 ? matches.length - 1 : first - 1;
+}
+
+/**
+ * 서식 편집기에서 다음 일치로. 확장의 goToNextResult 는 쓰지 않는다. 검색어를 다시 넣으면 확장이 자리를
+ * 처음으로 되돌려서, Enter 를 아무리 눌러도 두 번째에서 넘어가지 않는다.
+ */
+function stepInMd(ed: Editor, query: string, index: number, dir: 1 | -1): void {
+  setSearchTerm(ed, query);
+  const { results } = ed.storage.findAndReplace;
+  const { selection, tr } = ed.state;
+  const matches = results.map((r) => r.from);
+  const next = nextMatch(matches, index, dir, selection.from);
+  const hit = results[next];
+  if (hit)
+    ed.view.dispatch(
+      tr
+        .setSelection(TextSelection.create(tr.doc, hit.from, hit.to))
+        .setMeta(FindAndReplacePluginKey, { currentIndex: next }),
+    );
+  useNotesStore.getState().setFind({ matches, index: hit ? next : -1 });
+  // 포커스가 찾기 칸에 있으면 편집기는 스스로 스크롤하지 않는다.
+  if (hit)
+    ed.view.dom
+      .querySelector('.find-and-replace-result-current')
+      ?.scrollIntoView({ block: 'nearest' });
+  findInputHandle.get()?.focus({ preventScroll: true });
+}
+
 /** 다음(1) / 이전(-1) 일치로. 처음이면 커서 뒤의 첫 일치부터, 이후엔 순환. */
 export function findStep(dir: 1 | -1): void {
   const notes = useNotesStore.getState();
   const { query, index } = notes.find;
   const ed = md();
   if (ed) {
-    // searchDebounceMs 를 0 으로 켜 두어 검색어를 넣으면 결과가 바로 선다.
-    ed.commands.setSearchTerm(query);
-    if (query) {
-      // 아직 아무 일치에도 앉지 않았으면 첫(또는 마지막) 일치로 간다. 이미 앉아 있고
-      // 우리 쪽 index 도 살아 있을 때만 다음으로 넘긴다. 그러지 않으면 찾기를 여는
-      // 것만으로 한 칸씩 밀린다.
-      const cur = ed.storage.findAndReplace.currentIndex;
-      if (cur === null || index >= 0) {
-        if (dir === 1) ed.commands.goToNextResult();
-        else ed.commands.goToPreviousResult();
-      }
-    }
-    syncFromMd(ed);
-    // 결과로 이동하면 포커스가 본문으로 넘어간다. 계속 타이핑할 수 있게 되돌린다.
-    findInputHandle.get()?.focus({ preventScroll: true });
+    stepInMd(ed, query, index, dir);
     return;
   }
 
@@ -118,19 +157,8 @@ export function findStep(dir: 1 | -1): void {
     notes.setFind({ matches, index: -1 });
     return;
   }
-  let next: number;
-  if (index < 0 || index >= matches.length) {
-    const from = editorHandle.get()?.selectionStart ?? 0;
-    const first = matches.findIndex((m) => m >= from);
-    next =
-      dir === 1
-        ? first === -1
-          ? 0
-          : first
-        : first <= 0
-          ? matches.length - 1
-          : first - 1;
-  } else next = (index + dir + matches.length) % matches.length;
+  const from = editorHandle.get()?.selectionStart ?? 0;
+  const next = nextMatch(matches, index, dir, from);
   revealMatch(matches, next, query.length);
 }
 
@@ -163,7 +191,7 @@ export function onEditorTextChanged(): void {
   if (!notes.find.open) return;
   const ed = md();
   if (ed) {
-    ed.commands.setSearchTerm(notes.find.query);
+    setSearchTerm(ed, notes.find.query);
     syncFromMd(ed);
     notes.setFind({ index: -1 });
     return;

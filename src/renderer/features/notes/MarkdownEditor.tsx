@@ -65,7 +65,9 @@ export const MarkdownEditor = ({ text }: Props) => {
         return true;
       },
     },
-    onUpdate: ({ editor: ed }) => {
+    onUpdate: ({ editor: ed, transaction }) => {
+      // 편집기가 글 끝에 빈 문단을 붙인 것뿐이다. 저장하면 열거나 누르기만 한 메모가 맨 위로 올라간다.
+      if (!transaction.docChanged) return;
       editNoteText(ed.getMarkdown());
     },
   });

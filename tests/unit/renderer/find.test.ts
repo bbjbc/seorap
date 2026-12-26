@@ -1,6 +1,9 @@
 // 메모 안 찾기의 일치 계산. 겹치는 문자열에서 몇 개를 세느냐가 브라우저 동작과 같아야 한다.
 import { describe, expect, it } from 'vitest';
-import { computeMatches } from '../../../src/renderer/features/notes/find';
+import {
+  computeMatches,
+  nextMatch,
+} from '../../../src/renderer/features/notes/find';
 
 describe('computeMatches', () => {
   it('returns the start offset of every match', () => {
@@ -35,5 +38,19 @@ describe('computeMatches', () => {
 
   it('counts Korean text the same way', () => {
     expect(computeMatches('사과 바나나 사과', '사과')).toEqual([0, 7]);
+  });
+});
+
+describe('nextMatch', () => {
+  const at = [2, 4, 7];
+  it('moves one at a time and wraps around', () => {
+    expect([0, 1, 2].map((i) => nextMatch(at, i, 1, 0))).toEqual([1, 2, 0]);
+    expect([0, 1, 2].map((i) => nextMatch(at, i, -1, 0))).toEqual([2, 0, 1]);
+  });
+  it('starts from the caret when nothing is selected yet', () => {
+    expect(nextMatch(at, -1, 1, 3)).toBe(1);
+    expect(nextMatch(at, -1, 1, 9)).toBe(0);
+    expect(nextMatch(at, -1, -1, 5)).toBe(1);
+    expect(nextMatch(at, -1, -1, 0)).toBe(2);
   });
 });

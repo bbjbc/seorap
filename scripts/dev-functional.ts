@@ -391,8 +391,86 @@ export default async function run({
       'all matches highlighted',
     );
     assert.strictEqual(await js(`document.activeElement.id`), 'findInput');
+    // 찾기 칸에서 Enter 를 누를 때마다 한 칸씩 가고, 끝에서 처음으로 돈다.
+    const enter = async (shift = false): Promise<unknown> => {
+      await js(
+        `document.getElementById('findInput').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: ${shift}, bubbles: true, cancelable: true }))`,
+      );
+      return js(
+        `[document.getElementById('findCount').textContent, [...document.querySelectorAll('#mdEditor .find-and-replace-result')].findIndex((el) => el.classList.contains('find-and-replace-result-current')) + 1]`,
+      );
+    };
+    assert.deepStrictEqual(await enter(), ['2 / 3', 2]);
+    assert.deepStrictEqual(await enter(), ['3 / 3', 3]);
+    assert.deepStrictEqual(await enter(), ['1 / 3', 1]);
+    assert.deepStrictEqual(await enter(true), ['3 / 3', 3]);
+    // 화면 밖의 일치로 가면 거기까지 스크롤한다.
+    await js(
+      `__seorap.typeIntoEditor('사과\\n\\n' + 'x\\n\\n'.repeat(80) + '사과')`,
+    );
+    await js(`__seorap.findInNote('사과')`);
+    await enter();
+    assert.deepStrictEqual(await enter(), ['1 / 2', 1]);
+    assert.deepStrictEqual(await enter(), ['2 / 2', 2]);
+    assert.strictEqual(
+      await js(`(() => {
+        const hit = document.querySelector('.find-and-replace-result-current').getBoundingClientRect();
+        const box = document.querySelector('.md-editor-wrap').getBoundingClientRect();
+        return hit.top >= box.top && hit.bottom <= box.bottom;
+      })()`),
+      true,
+      'scrolled to the match',
+    );
     await js(`__seorap.closeFind()`);
   });
+
+  await check(
+    'opening a note with the find bar open keeps the app alive',
+    async () => {
+      const fence = String.fromCharCode(96, 96, 96);
+      const endings = [
+        `code\n\n${fence}ts\nconst apple = 1;\n${fence}`,
+        'list\n\n- apple\n- pear',
+        'heading\n\n# apple',
+        'rule apple\n\n---',
+        'text apple',
+      ];
+      const ids: string[] = [];
+      for (const text of endings) {
+        const r = await store.addText(text, { source: 'manual', note: true });
+        assert(r);
+        store.update(r.item.id, { md: true });
+        ids.push(r.item.id);
+      }
+      const before = String(await js('__seorap.noteId()'));
+      await js(`__seorap.setMode('notes')`);
+      const open = async (id: string): Promise<void> => {
+        await js(`__seorap.openNote(${JSON.stringify(id)})`);
+        await waitFor('opened', () =>
+          js(
+            `__seorap.noteId() === ${JSON.stringify(id)} && !!document.getElementById('mdEditor')`,
+          ),
+        );
+      };
+      await open(String(ids.at(-1)));
+      await js(`__seorap.findInNote('apple')`);
+      for (const [i, id] of ids.entries()) {
+        const saved = store.get(id)?.updatedAt;
+        await open(id);
+        await waitFor(`match in "${endings[i]}"`, () =>
+          js(
+            "document.querySelectorAll('#mdEditor .find-and-replace-result').length === 1",
+          ),
+        );
+        // 열기만 한 메모는 고친 것이 아니다. 자동 저장(0.5초)이 돌 시간을 준다.
+        await sleep(700);
+        assert.strictEqual(store.get(id)?.updatedAt, saved, 'not edited');
+      }
+      await js('__seorap.closeFind()');
+      await js(`__seorap.openNote(${JSON.stringify(before)})`);
+      await store.remove(ids);
+    },
+  );
 
   await check(
     'code blocks keep their language and get highlighted',
