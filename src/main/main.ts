@@ -26,6 +26,7 @@ import { resolveScrapPath } from './scrap-url';
 import { Settings } from './settings';
 import { type ChangeEvent, Store } from './store';
 import { checkForUpdate } from './update';
+import { createEngine, UpdateFlow } from './updater';
 import { checkStrength, generatePassword, Vault, VaultError } from './vault';
 
 // out/main 기준. 개발 중에는 저장소의 assets/, 패키지에서는 app.asar 안의 assets/ (electron-builder files 참고).
@@ -71,7 +72,7 @@ let tidied = false;
 /** 금고에서 복사해 아직 클립보드에 있을 값 */
 let copiedSecret: string | null = null;
 let shortcutErrors: Partial<Record<Seorap.ShortcutKey, string>> = {};
-let latestUpdate: Seorap.UpdateInfo | null = null;
+let updates: UpdateFlow | null = null;
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null;
@@ -145,6 +146,7 @@ void app.whenReady().then(() => {
   vault = new Vault(path.join(store.dir, 'vault.json'));
   vault.onLock(onVaultLocked);
 
+  updates = new UpdateFlow(createEngine(), onUpdateChanged);
   registerProtocol();
   const mainWin = createWindow();
   toastWin = createToast();
@@ -241,6 +243,8 @@ app.on('before-quit', (e) => {
 // 창이 닫히면서 화면이 마지막 메모와 미뤄 둔 삭제를 보내온다. before-quit 의 저장은 그보다 먼저라,
 // 여기서 한 번 더 저장하지 않으면 파일은 바뀌었는데 목록에는 옛 내용이 남는다.
 app.on('will-quit', () => store.flush());
+// 저장이 모두 끝난 맨 마지막. 업데이트를 눌러 끄는 것이면 여기서 설치를 시작한다.
+app.on('quit', () => updates?.onQuit());
 
 // ---------- 창 ----------
 function createWindow(): BrowserWindow {
@@ -556,6 +560,24 @@ function createTray(): void {
   refreshTrayMenu();
 }
 
+function updateMenuItems(): MenuItemConstructorOptions[] {
+  const u = updates?.get();
+  if (!u) return [];
+  const v = u.info.version;
+  return [
+    {
+      label:
+        u.phase === 'downloading'
+          ? t('tray.update_downloading', { v })
+          : u.phase === 'ready'
+            ? t('tray.update_ready', { v })
+            : t('tray.update', { v }),
+      enabled: u.phase !== 'downloading',
+      click: () => advanceUpdate(),
+    },
+  ];
+}
+
 function refreshTrayMenu(): void {
   if (!tray) return;
   const s = settings.data;
@@ -586,14 +608,7 @@ function refreshTrayMenu(): void {
       click: () => vault.lock('manual'),
     },
     { type: 'separator' },
-    ...(latestUpdate
-      ? [
-          {
-            label: t('tray.update', { v: latestUpdate.version }),
-            click: () => void shell.openExternal(latestUpdate?.url ?? ''),
-          } as MenuItemConstructorOptions,
-        ]
-      : []),
+    ...updateMenuItems(),
     {
       label: t('tray.settings'),
       click: () => {
@@ -678,16 +693,36 @@ async function runUpdateCheck(): Promise<Seorap.UpdateCheckResult> {
     const info = await checkForUpdate(app.getVersion());
     settings.set({ updates: { lastCheckedAt: Date.now() } });
     if (!info) return { status: 'latest' };
-    const isNew = latestUpdate?.version !== info.version;
-    latestUpdate = info;
-    if (isNew) {
-      refreshTrayMenu();
-      send('update:available', info);
-    }
+    updates?.found(info);
     return { status: 'update', info };
   } catch (err) {
     return { status: 'error', error: errMsg(err) };
   }
+}
+
+let shownPhase: Seorap.UpdatePhase | null = null;
+function onUpdateChanged(s: Seorap.UpdateState): void {
+  send('update:changed', s);
+  // 진행률이 바뀔 때마다 트레이 메뉴를 새로 만들지는 않는다.
+  if (s.phase === shownPhase) return;
+  shownPhase = s.phase;
+  refreshTrayMenu();
+  if (s.phase === 'ready') notify(t('flash.update_ready'));
+  if (s.phase === 'failed') notify(t('flash.update_failed'));
+}
+
+/** 창이 보이면 창 안에, 트레이에서 눌렀으면 우하단에 알린다. */
+function notify(text: string): void {
+  if (win?.isVisible()) send('ui:flash', { text });
+  else showToast({ kind: 'info', text });
+}
+
+function advanceUpdate(): void {
+  const u = updates?.get();
+  if (!u) return;
+  if (!u.inApp) void shell.openExternal(u.info.url);
+  else if (updates?.prepareInstall()) app.quit();
+  else void updates?.download();
 }
 
 async function autoCheckUpdate(): Promise<void> {
@@ -1322,7 +1357,8 @@ handle('settings:pickDataDir', async () => {
   }
 });
 handle('update:check', () => runUpdateCheck());
-handle('update:status', () => latestUpdate);
+handle('update:status', () => updates?.get() ?? null);
+handle('update:advance', () => advanceUpdate());
 handle('window:hide', () => {
   win?.hide();
 });

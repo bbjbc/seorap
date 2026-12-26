@@ -40,7 +40,7 @@ Things you only need for a while never have a place to go. So they end up as Sla
 - A calendar and a weekly planner: events (including multi-day ones) and to-dos with alerts in the corner of the screen, linked to notes or board cards. South Korean holidays can be shown too (Settings). It does not sync with other calendars
 - A master-password vault: scrypt + AES-256-GCM, auto-lock, copied passwords cleared from the clipboard after 30 seconds
 - Duplicates are caught by hash, deletes can be undone for six seconds, old items can be cleaned up automatically
-- English and Korean UI (Settings > General). When a new version is out, a single quiet button appears in the rail
+- English and Korean UI (Settings > General). When a new version is out, a single quiet button appears in the rail. Click it to download inside the app, and once more to install and reopen (the portable build opens the download page instead)
 - Electron 44 + React 19 + TypeScript (strict), bundled with electron-vite. No `node_modules` is shipped: React and Zustand are compiled into the bundle
 
 ![Board view](docs/screenshots/en/board.png)
@@ -146,7 +146,7 @@ The three global shortcuts can be remapped in Settings.
 
 Originals are plain files, so there is no item limit and the folder opens in Explorer like any other. The grid renders thumbnails only, and only the visible cards, so thousands of items stay fast. Settings > Storage can move the folder to another drive or into OneDrive. Using the same folder from several PCs **at the same time** can overwrite `index.json`, so concurrent use is not supported yet.
 
-> **Network**: the app talks to the network only to fetch a link's title, to download images dragged from a browser, and (every 6 hours, can be turned off in Settings > Updates) to ask GitHub Releases for the latest version number. It collects no usage data and never sends your items anywhere.
+> **Network**: the app talks to the network only to fetch a link's title, to download images dragged from a browser, and (every 6 hours, can be turned off in Settings > Updates) to ask GitHub Releases for the latest version number. A new version is downloaded only when you click the update button. It collects no usage data and never sends your items anywhere.
 
 ---
 
@@ -204,7 +204,7 @@ scripts/                test, icon and screenshot tooling (bundled alongside mai
 out/                    electron-vite output (not committed)
 ```
 
-To release, bump the version in `package.json` and push a tag with the same number. GitHub Actions builds both executables and attaches them, with checksums, to a Release. `npm version` also rewrites the version printed in the demo recordings under `docs/demo/` and stages them, so nothing is left behind; `npm run check` fails if any of them drift out of sync.
+To release, bump the version in `package.json` and push a tag with the same number. GitHub Actions builds both executables and attaches them to a Release, with checksums and the `latest.yml` and blockmap that in-app updates read. `npm version` also rewrites the version printed in the demo recordings under `docs/demo/` and stages them, so nothing is left behind; `npm run check` fails if any of them drift out of sync.
 
 ```bash
 npm version 0.4.0 --no-git-tag-version

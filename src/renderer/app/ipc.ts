@@ -134,7 +134,7 @@ export function subscribeIpc(): () => void {
     }),
     api.onSettingsChanged((s) => useSettingsStore.getState().apply(s)),
     api.vault.onLocked(({ reason }) => onVaultLocked(reason)),
-    api.onUpdateAvailable(showUpdate),
+    api.onUpdateChanged(showUpdate),
     api.planner.onChanged((d) => usePlannerStore.getState().setData(d)),
     api.planner.onOpen(openRef),
   ];

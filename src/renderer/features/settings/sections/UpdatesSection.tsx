@@ -3,7 +3,12 @@ import { fmtTime } from '../../../lib/format';
 import { useLang, useT } from '../../../lib/i18n';
 import { saveSettings } from '../../../stores/settings';
 import { useUiStore } from '../../../stores/ui';
-import { checkUpdateNow, openUpdate } from '../../update/actions';
+import {
+  advanceUpdate,
+  checkUpdateNow,
+  openReleasePage,
+  updateStatusText,
+} from '../../update/actions';
 import { ButtonRow, CheckRow, Section } from '../rows';
 
 type CheckState =
@@ -23,7 +28,7 @@ export const UpdatesSection = ({
   const [check, setCheck] = useState<CheckState>({ kind: 'idle' });
 
   const status = update
-    ? t('settings.update_available', { v: update.version })
+    ? updateStatusText(update, t)
     : check.kind === 'checking'
       ? t('settings.update_checking')
       : check.kind === 'latest'
@@ -68,9 +73,23 @@ export const UpdatesSection = ({
           className="btn primary small"
           id="btnGetUpdate"
           hidden={!update}
-          onClick={openUpdate}
+          disabled={update?.phase === 'downloading'}
+          onClick={advanceUpdate}
         >
-          {update ? t('settings.update_get_v', { v: update.version }) : ''}
+          {update
+            ? update.phase === 'ready'
+              ? t('settings.update_restart')
+              : t('settings.update_get_v', { v: update.info.version })
+            : ''}
+        </button>
+        <button
+          type="button"
+          className="btn ghost small"
+          id="btnUpdateNotes"
+          hidden={!update?.inApp}
+          onClick={openReleasePage}
+        >
+          {t('settings.update_notes')}
         </button>
         <span className="muted" id="updateStatus">
           {status}

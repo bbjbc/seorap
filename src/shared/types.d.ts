@@ -189,6 +189,16 @@ declare namespace Seorap {
     publishedAt: number;
   }
 
+  /** idle: 새 버전이 있다. ready: 다 받았고 다시 시작하면 설치된다. */
+  type UpdatePhase = 'idle' | 'downloading' | 'ready' | 'failed';
+  interface UpdateState {
+    info: UpdateInfo;
+    /** 앱 안에서 받아 설치할 수 있는가. 아니면 받기 페이지를 연다 (포터블, 개발 모드). */
+    inApp: boolean;
+    phase: UpdatePhase;
+    percent: number;
+  }
+
   type UpdateCheckResult =
     | { status: 'update'; info: UpdateInfo }
     | { status: 'latest' }
@@ -379,7 +389,8 @@ declare namespace Seorap {
     'settings:pickDataDir': { args: []; result: PickDirResult };
 
     'update:check': { args: []; result: UpdateCheckResult };
-    'update:status': { args: []; result: UpdateInfo | null };
+    'update:status': { args: []; result: UpdateState | null };
+    'update:advance': { args: []; result: void };
 
     'window:hide': { args: []; result: void };
     'shell:openExternal': { args: [url: string]; result: void };
@@ -397,7 +408,7 @@ declare namespace Seorap {
     'app:flush': undefined;
     'settings:changed': Settings;
     'vault:locked': VaultLocked;
-    'update:available': UpdateInfo;
+    'update:changed': UpdateState;
     'planner:changed': PlannerData;
     'planner:open': PlanRef;
   }
@@ -478,8 +489,10 @@ declare namespace Seorap {
     openExternal(url: string): Promise<void>;
 
     checkUpdate(): Promise<UpdateCheckResult>;
-    updateStatus(): Promise<UpdateInfo | null>;
-    onUpdateAvailable(cb: (info: UpdateInfo) => void): Unsubscribe;
+    updateStatus(): Promise<UpdateState | null>;
+    /** 업데이트 버튼. 상태에 따라 받기 페이지 열기, 내려받기, 다시 시작해서 설치 중 하나를 한다. */
+    advanceUpdate(): Promise<void>;
+    onUpdateChanged(cb: (s: UpdateState) => void): Unsubscribe;
 
     onItemsChanged(cb: (e: ItemsChangedEvent) => void): Unsubscribe;
     onUiAction(cb: (e: UiAction) => void): Unsubscribe;
@@ -559,7 +572,7 @@ declare namespace Seorap {
     closeFind(): void;
     noteListIds(): string[];
     moveNote(id: string, beforeId: string | null): Promise<void>;
-    showUpdate(info: UpdateInfo): void;
+    showUpdate(s: UpdateState): void;
     updateVisible(): boolean;
     /** 부팅 시퀀스(설정 로드 → loadAll → setMode(lastMode))가 끝났는지 */
     booted(): boolean;

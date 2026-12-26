@@ -54,7 +54,7 @@ interface UiState {
   pendingDelete: PendingDelete | null;
   nudgeVisible: boolean;
   nudgeShownThisSession: boolean;
-  update: Seorap.UpdateInfo | null;
+  update: Seorap.UpdateState | null;
   /** 파일을 끌어오는 동안 덮개에 보일 문구. null 이면 숨김. */
   dropText: string | null;
 
@@ -70,7 +70,7 @@ interface UiState {
   showFlash: (text: string) => void;
   setPendingDelete: (p: PendingDelete | null) => void;
   setNudge: (visible: boolean) => void;
-  setUpdate: (info: Seorap.UpdateInfo | null) => void;
+  setUpdate: (s: Seorap.UpdateState | null) => void;
   setDropText: (text: string | null) => void;
 }
 

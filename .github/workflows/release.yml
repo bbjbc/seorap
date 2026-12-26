@@ -53,4 +53,6 @@ jobs:
           generate_release_notes: true
           files: |
             dist/*.exe
+            dist/Seorap-Setup-*.exe.blockmap
+            dist/latest.yml
             dist/SHA256SUMS.txt

@@ -90,7 +90,8 @@ const api: Seorap.Api = {
 
   checkUpdate: () => invoke('update:check'),
   updateStatus: () => invoke('update:status'),
-  onUpdateAvailable: (cb) => on('update:available', cb),
+  advanceUpdate: () => invoke('update:advance'),
+  onUpdateChanged: (cb) => on('update:changed', cb),
 
   onItemsChanged: (cb) => on('items:changed', cb),
   onUiAction: (cb) => on('ui:action', cb),

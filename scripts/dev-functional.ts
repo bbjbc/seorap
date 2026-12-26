@@ -1060,12 +1060,30 @@ export default async function run({
   await check('a new version shows up as a button in the rail', async () => {
     assert.strictEqual(await js('__seorap.updateVisible()'), false);
     await js(
-      `__seorap.showUpdate({ version: '9.9.9', url: 'https://example.com', publishedAt: 0 })`,
+      `__seorap.showUpdate({ info: { version: '9.9.9', url: 'https://example.com', publishedAt: 0 }, inApp: true, phase: 'idle', percent: 0 })`,
     );
     assert.strictEqual(await js('__seorap.updateVisible()'), true);
     assert.strictEqual(
       await js(`document.getElementById('railUpdateLabel').textContent`),
       'v9.9.9',
+    );
+    const show = (phase: string, percent: number): Promise<unknown> =>
+      js(
+        `__seorap.showUpdate({ info: { version: '9.9.9', url: 'https://example.com', publishedAt: 0 }, inApp: true, phase: '${phase}', percent: ${percent} })`,
+      );
+    await show('downloading', 42);
+    assert.deepStrictEqual(
+      await js(
+        `[document.getElementById('railUpdateLabel').textContent, document.getElementById('railUpdate').disabled]`,
+      ),
+      ['42%', true],
+    );
+    await show('ready', 100);
+    assert.deepStrictEqual(
+      await js(
+        `[document.getElementById('railUpdateLabel').textContent, document.getElementById('railUpdate').disabled]`,
+      ),
+      ['다시 시작', false],
     );
   });
 

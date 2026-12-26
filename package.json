@@ -52,6 +52,7 @@
     "@vitejs/plugin-react": "^5.2.0",
     "electron": "^44.9.1",
     "electron-builder": "^26.15.3",
+    "electron-updater": "^6.8.11",
     "electron-vite": "^5.0.0",
     "eslint": "^10.9.1",
     "eslint-config-biome": "^2.1.3",
@@ -111,6 +112,11 @@
       "ko",
       "en-US"
     ],
-    "compression": "maximum"
+    "compression": "maximum",
+    "publish": {
+      "provider": "github",
+      "owner": "bbjbc",
+      "repo": "seorap"
+    }
   }
 }

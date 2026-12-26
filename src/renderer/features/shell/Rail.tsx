@@ -14,7 +14,7 @@ import { useT } from '../../lib/i18n';
 import { useMode, useUiStore } from '../../stores/ui';
 import { useVaultUnlocked } from '../../stores/vault';
 import { openSettings } from '../settings/actions';
-import { openUpdate } from '../update/actions';
+import { advanceUpdate, updateLabel, updateTitle } from '../update/actions';
 import { grabClipboard, setMode } from './actions';
 
 const MODES = [
@@ -83,12 +83,13 @@ export const Rail = () => {
         className="rail-btn nodrag update"
         id="railUpdate"
         hidden={!update}
-        title={update ? t('rail.update_title', { v: update.version }) : ''}
-        onClick={openUpdate}
+        disabled={update?.phase === 'downloading'}
+        title={update ? updateTitle(update, t) : ''}
+        onClick={advanceUpdate}
       >
         <IconDownload />
         <span id="railUpdateLabel">
-          {update ? `v${update.version}` : t('rail.update')}
+          {update ? updateLabel(update, t) : t('rail.update')}
         </span>
         <i className="rail-dot accent" />
       </button>

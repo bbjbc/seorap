@@ -56,6 +56,11 @@ const SEORAP_KO = {
   'rail.update': '새 버전',
   'rail.update_title':
     '새 버전이 나왔어요 ({v}). 클릭하면 받기 페이지로 갑니다.',
+  'rail.update_title_inapp': '새 버전이 나왔어요 ({v}). 클릭하면 내려받아요.',
+  'rail.update_title_downloading': '새 버전을 받는 중이에요 ({p}%)',
+  'rail.update_title_ready':
+    '다 받았어요. 클릭하면 앱을 껐다가 설치하고 다시 켜요. 30초쯤 걸려요.',
+  'rail.update_ready': '다시 시작',
 
   // 보드
   'board.search_ph': '검색 (Ctrl+F)',
@@ -101,6 +106,8 @@ const SEORAP_KO = {
   'flash.no_password': '복사할 비밀번호가 없어요',
   'flash.user_copied': '아이디를 복사했어요',
   'flash.no_user': '복사할 아이디가 없어요',
+  'flash.update_ready': '새 버전을 다 받았어요. 다시 시작하면 설치돼요',
+  'flash.update_failed': '새 버전을 받지 못했어요. 다시 눌러 보세요',
 
   // 메모
   'notes.search_ph': '메모 검색',
@@ -304,11 +311,17 @@ const SEORAP_KO = {
   'settings.updates': '업데이트',
   'settings.update_check': '새 버전 자동 확인',
   'settings.update_check_hint':
-    '6시간마다 GitHub Releases 에서 최신 버전 번호만 조회해요. 내려받기와 설치는 직접 하세요.',
+    '6시간마다 GitHub Releases 에서 최신 버전 번호만 조회해요. 내려받기와 설치는 버튼을 누를 때만 해요.',
   'settings.update_now': '지금 확인',
   'settings.update_get': '새 버전 받기',
   'settings.update_get_v': 'v{v} 받기',
   'settings.update_available': '새 버전이 있어요 ({v})',
+  'settings.update_downloading': '받는 중… {p}%',
+  'settings.update_ready': '다 받았어요. 설치하고 다시 켜지는 데 30초쯤 걸려요',
+  'settings.update_dl_failed':
+    '받지 못했어요. 다시 누르거나 변경 내역 페이지에서 직접 받으세요',
+  'settings.update_restart': '다시 시작해서 업데이트',
+  'settings.update_notes': '변경 내역',
   'settings.update_checking': '확인 중…',
   'settings.update_latest': '최신 버전이에요',
   'settings.update_failed': '확인하지 못했어요 ({e})',
@@ -340,6 +353,8 @@ const SEORAP_KO = {
   'tray.auto_collect': '클립보드 자동 수집',
   'tray.lock_vault': '금고 잠그기',
   'tray.update': '새 버전 {v} 받기…',
+  'tray.update_downloading': '새 버전 {v} 받는 중…',
+  'tray.update_ready': '다시 시작해서 {v} 설치',
   'tray.settings': '설정…',
   'tray.open_dir': '저장 폴더 열기',
   'tray.quit': '종료',
@@ -508,6 +523,11 @@ const SEORAP_EN: Record<LocaleKey, string> = {
   'rail.settings_title': 'Settings (Ctrl+,)',
   'rail.update': 'Update',
   'rail.update_title': 'Version {v} is out. Click to open the download page.',
+  'rail.update_title_inapp': 'Version {v} is out. Click to download it.',
+  'rail.update_title_downloading': 'Downloading the new version ({p}%)',
+  'rail.update_title_ready':
+    'Downloaded. Click to close, install and reopen. Takes about 30 seconds.',
+  'rail.update_ready': 'Restart',
 
   'board.search_ph': 'Search (Ctrl+F)',
   'board.pinned_only': 'Pinned only',
@@ -552,6 +572,8 @@ const SEORAP_EN: Record<LocaleKey, string> = {
   'flash.no_password': 'No password to copy',
   'flash.user_copied': 'Username copied',
   'flash.no_user': 'No username to copy',
+  'flash.update_ready': 'The new version is ready. Restart to install it',
+  'flash.update_failed': 'Could not download the new version. Try again',
 
   'notes.search_ph': 'Search notes',
   'notes.new_title': 'New note (Ctrl+N)',
@@ -751,11 +773,18 @@ const SEORAP_EN: Record<LocaleKey, string> = {
   'settings.updates': 'Updates',
   'settings.update_check': 'Check for new versions automatically',
   'settings.update_check_hint':
-    'Every 6 hours it asks GitHub Releases for the latest version number only. Downloading and installing is up to you.',
+    'Every 6 hours it asks GitHub Releases for the latest version number only. Nothing is downloaded or installed until you click.',
   'settings.update_now': 'Check now',
   'settings.update_get': 'Get the new version',
   'settings.update_get_v': 'Get v{v}',
   'settings.update_available': 'Version {v} is available',
+  'settings.update_downloading': 'Downloading… {p}%',
+  'settings.update_ready':
+    'Downloaded. Installing and reopening takes about 30 seconds',
+  'settings.update_dl_failed':
+    'Download failed. Try again, or get it from the release page',
+  'settings.update_restart': 'Restart to update',
+  'settings.update_notes': 'Release notes',
   'settings.update_checking': 'Checking…',
   'settings.update_latest': 'You are up to date',
   'settings.update_failed': 'Could not check ({e})',
@@ -786,6 +815,8 @@ const SEORAP_EN: Record<LocaleKey, string> = {
   'tray.auto_collect': 'Collect clipboard automatically',
   'tray.lock_vault': 'Lock vault',
   'tray.update': 'Get version {v}…',
+  'tray.update_downloading': 'Downloading version {v}…',
+  'tray.update_ready': 'Restart to install {v}',
   'tray.settings': 'Settings…',
   'tray.open_dir': 'Open data folder',
   'tray.quit': 'Quit',
