@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { nativeImage } from 'electron';
 import type { DebugContext } from '../src/main/main';
+import { addDays, dayOf, sundayOf } from '../src/shared/plan';
 
 const ROOT = path.join(__dirname, '..', '..');
 
@@ -12,6 +13,7 @@ export default async function run({
   win,
   store,
   vault,
+  planner,
   showToast,
   toastWin,
 }: DebugContext): Promise<void> {
@@ -89,13 +91,26 @@ export default async function run({
     store.flush();
   }
 
+  if (!planner.get().events.length) seedPlans(planner, store, lang === 'en');
+  win.setContentSize(1120, 740);
+
   await sleep(1500);
+  // 저장소에 바로 넣은 일정은 화면에 알려지지 않는다. main 의 changePlan 처럼 보내 준다.
+  win.webContents.send('planner:changed', planner.get());
+  // 설치한 서랍이 켜져 있으면 단축키가 겹쳐 설정 화면에 오류가 뜬다. 찍는 PC 의 사정이라 가린다.
+  await win.webContents.insertCSS('#scError { display: none; }');
   await shot('01-board');
   await js(
     `__seorap.setMode('notes'); __seorap.openNote(__seorap.items().find(i => i.type === 'text' && i.note).id);`,
   );
   await sleep(600);
   await shot('02-notes');
+  await js(`__seorap.setMode('calendar');`);
+  await sleep(600);
+  await shot('09-calendar');
+  await js(`__seorap.setMode('planner');`);
+  await sleep(600);
+  await shot('10-planner');
   await js(`__seorap.setMode('vault');`);
   await sleep(600);
   await shot('03-vault-setup');
@@ -146,4 +161,75 @@ export default async function run({
   );
   console.log('shot 08-toast');
   app.exit(0);
+}
+
+/** 찍는 날의 달과 주를 기준으로 채워서, 언제 다시 찍어도 화면이 비지 않는다. */
+function seedPlans(
+  planner: DebugContext['planner'],
+  store: DebugContext['store'],
+  en: boolean,
+): void {
+  const today = dayOf(new Date());
+  const first = `${today.slice(0, 8)}01`;
+  const sunday = sundayOf(today);
+  const event = (
+    title: string,
+    date: number,
+    days: number,
+    color: Seorap.PlanColor,
+    time?: [string, string],
+  ): void => {
+    const start = addDays(first, date - 1);
+    planner.saveEvent({
+      title,
+      start,
+      end: addDays(start, days - 1),
+      allDay: !time,
+      startTime: time?.[0] ?? '09:00',
+      endTime: time?.[1] ?? '10:00',
+      alarm: null,
+      color,
+      link: null,
+    });
+  };
+  event(en ? 'Sprint plan' : '스프린트 계획', 2, 1, 'blue', ['10:00', '11:00']);
+  event(en ? 'Dentist' : '치과', 4, 1, 'pink', ['15:30', '16:30']);
+  event(en ? 'Trip to Jeju' : '제주 여행', 11, 4, 'green');
+  event(en ? 'Team dinner' : '팀 회식', 17, 1, 'yellow', ['18:30', '20:30']);
+  event(en ? 'Release week' : '배포 주간', 21, 3, 'blue');
+  event(en ? 'Design review' : '디자인 리뷰', 22, 1, 'pink', [
+    '14:00',
+    '15:00',
+  ]);
+  event(en ? 'Family dinner' : '가족 저녁', 26, 1, 'yellow', [
+    '18:00',
+    '20:00',
+  ]);
+
+  // 주간 리포트를 부탁받은 회의 메모
+  const note = store.items.find((i) => i.text?.includes('9/2'))?.id ?? null;
+  /** weekday 는 이번 주의 요일(일요일이 0), null 이면 날짜 미정. 지난 날의 할 일은 대부분 끝낸 것으로 둔다. */
+  const task = (
+    title: string,
+    weekday: number | null,
+    link: string | null = null,
+    late = false,
+  ): void => {
+    const day = weekday === null ? null : addDays(sunday, weekday);
+    const saved = planner.saveTask({ title, day, link });
+    if (saved && day && day < today && !late)
+      planner.saveTask({ id: saved.id, done: true });
+  };
+  task(en ? 'Plan the week' : '이번 주 계획 세우기', 0);
+  task(en ? 'Write release notes' : '배포 공지 쓰기', 1);
+  task(en ? 'Back up nginx config' : 'nginx 설정 백업', 1);
+  task(en ? 'Weekly report draft' : '주간 리포트 초안', 2, note);
+  task(en ? 'Review pull requests' : 'PR 리뷰', 3);
+  task(en ? 'Send the invoice' : '세금계산서 보내기', 3);
+  task(en ? 'Call the bank' : '은행 전화', 4, null, true);
+  task(en ? 'Tidy up the board' : '보드 정리', 5);
+  task(en ? 'Buy groceries' : '장보기', 6);
+  task(en ? 'Water the plants' : '화분 물 주기', 6);
+  task(en ? 'Renew passport' : '여권 갱신', null);
+  task(en ? 'Sort out photos' : '사진 정리', null);
 }
