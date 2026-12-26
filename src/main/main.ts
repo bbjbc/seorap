@@ -18,6 +18,7 @@ import {
   Tray,
 } from 'electron';
 import { dayOf, eventStart, isBar } from '../shared/plan';
+import { tightenMarkdown } from '../shared/tight-markdown';
 import * as cb from './clipboard';
 import { currentLanguage, setLanguage, t } from './i18n';
 import { Planner } from './planner';
@@ -885,7 +886,9 @@ async function copyItem(id: string): Promise<boolean> {
 async function writeItem(item: Seorap.Item, fp: string): Promise<boolean> {
   try {
     if (item.type === 'text' || item.type === 'link') {
-      await cb.writeText(store.readFullText(item));
+      const text = store.readFullText(item);
+      const rich = item.note && (item.md ?? settings.data.notes.wysiwyg);
+      await cb.writeText(rich ? tightenMarkdown(text) : text);
       return true;
     }
     if (item.type === 'image') {

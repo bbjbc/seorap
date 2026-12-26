@@ -1056,6 +1056,153 @@ export default async function run({
     },
   );
 
+  await check('copying a rich note adds no blank lines', async () => {
+    await js(`__seorap.setMode('notes')`);
+    await js('__seorap.newNote()');
+    await js('__seorap.setNoteMd(true)');
+    await waitFor('rich editor', () =>
+      js("!!document.getElementById('mdEditor')"),
+    );
+    // 실제로 Enter 를 눌러 가며 친다.
+    await js("document.getElementById('mdEditor').focus()");
+    for (const [i, line] of ['one', 'two', '', 'three'].entries()) {
+      if (i) {
+        win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Return' });
+        win.webContents.sendInputEvent({
+          type: 'char',
+          keyCode: String.fromCharCode(13),
+        });
+        win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Return' });
+      }
+      if (line) await win.webContents.insertText(line);
+    }
+    await waitFor('typed', () =>
+      js("document.querySelectorAll('#mdEditor > p').length === 4"),
+    );
+    const ctrl = (keyCode: string): void => {
+      const key = { keyCode, modifiers: ['control' as const] };
+      win.webContents.sendInputEvent({ type: 'keyDown', ...key });
+      win.webContents.sendInputEvent({ type: 'keyUp', ...key });
+    };
+    const copied = async (what: string): Promise<void> => {
+      const text = await waitFor(what, async () => {
+        const t = await clipboard.readText();
+        return t.includes('three') ? t : null;
+      });
+      assert.strictEqual(
+        text?.replace(/\r\n/g, '\n'),
+        'one\ntwo\n\nthree',
+        what,
+      );
+    };
+    await clipboard.writeText('복사 전');
+    ctrl('A');
+    ctrl('C');
+    await copied('Ctrl+A, Ctrl+C');
+    // 마우스로 처음부터 끝까지 끌어서 고른다.
+    await clipboard.writeText('복사 전');
+    const [from, to] = (await js(`(() => {
+      const ps = document.querySelectorAll('#mdEditor > p');
+      const a = ps[0].getBoundingClientRect();
+      const b = ps[3].getBoundingClientRect();
+      return [
+        { x: Math.round(a.left + 1), y: Math.round(a.top + a.height / 2) },
+        { x: Math.round(b.left + 300), y: Math.round(b.top + b.height / 2) },
+      ];
+    })()`)) as [{ x: number; y: number }, { x: number; y: number }];
+    const mouse = (
+      type: 'mouseDown' | 'mouseMove' | 'mouseUp',
+      at: { x: number; y: number },
+    ): void =>
+      win.webContents.sendInputEvent({
+        type,
+        ...at,
+        button: 'left',
+        clickCount: 1,
+        modifiers: type === 'mouseMove' ? ['leftbuttondown'] : [],
+      });
+    mouse('mouseDown', from);
+    mouse('mouseMove', { x: from.x + 20, y: from.y + 10 });
+    mouse('mouseMove', to);
+    mouse('mouseUp', to);
+    await waitFor('dragged', () =>
+      js("getSelection().toString().includes('three')"),
+    );
+    ctrl('C');
+    await copied('drag, Ctrl+C');
+    await waitFor('saved', () =>
+      js("!document.getElementById('saveState').className.includes('saving')"),
+    );
+    await clipboard.writeText('복사 전');
+    await js("document.getElementById('btnNoteCopy').click()");
+    await copied('copy all button');
+    // 다음 테스트가 '열린 메모 없음' 화면을 본다.
+    await js('scrap.deleteItems([__seorap.noteId()])');
+    await waitFor('closed', () => js('__seorap.noteId() === null'));
+  });
+
+  await check('Tab indents a list item that has no parent', async () => {
+    await js(`__seorap.setMode('notes')`);
+    await js('__seorap.newNote()');
+    await js('__seorap.setNoteMd(true)');
+    await waitFor('rich editor', () =>
+      js("!!document.getElementById('mdEditor')"),
+    );
+    await js("document.getElementById('mdEditor').focus()");
+    const key = (keyCode: string, char = '', shift = false): void => {
+      const modifiers = shift ? ['shift' as const] : [];
+      win.webContents.sendInputEvent({ type: 'keyDown', keyCode, modifiers });
+      if (char) win.webContents.sendInputEvent({ type: 'char', keyCode: char });
+      win.webContents.sendInputEvent({ type: 'keyUp', keyCode, modifiers });
+    };
+    const enter = (): void => key('Return', String.fromCharCode(13));
+    const text = (expected: string): Promise<unknown> =>
+      waitFor(expected, () =>
+        js(`__seorap.editorText().trimEnd() === ${JSON.stringify(expected)}`),
+      );
+    key('-', '-');
+    key('Space', ' ');
+    await waitFor('list', () => js("!!document.querySelector('#mdEditor li')"));
+    key('Tab');
+    key('Tab');
+    await win.webContents.insertText('deep');
+    await text('- - - deep');
+    enter();
+    await win.webContents.insertText('next');
+    await text('- - - deep\n    - next');
+    key('Tab', '', true);
+    await text('- - - deep\n  - next');
+    assert.strictEqual(
+      await js('document.activeElement.id'),
+      'mdEditor',
+      'focus stays in the editor',
+    );
+    // 기호는 글이 있는 두 줄에만 보인다.
+    assert.deepStrictEqual(
+      await js(
+        `[...document.querySelectorAll('#mdEditor li')].map((el) => getComputedStyle(el).listStyleType === 'none')`,
+      ),
+      [true, true, false, false],
+    );
+    const shotDir = process.env['SEORAP_SHOT_DIR'];
+    if (shotDir)
+      fs.writeFileSync(
+        path.join(shotDir, 'list-indent.png'),
+        (await win.webContents.capturePage()).toPNG(),
+      );
+    // 줄 맨 앞에서 Backspace 로도 한 단계씩 나온다.
+    key('Home');
+    // 편집기는 커서가 옮겨진 것을 selectionchange 로 뒤늦게 안다.
+    await waitFor('caret at start', () =>
+      js('getSelection().focusOffset === 0'),
+    );
+    await sleep(100);
+    key('Backspace');
+    await text('- - - deep\n- next');
+    await js('scrap.deleteItems([__seorap.noteId()])');
+    await waitFor('closed', () => js('__seorap.noteId() === null'));
+  });
+
   // 버전 비교와 릴리스 파싱은 tests/unit/main/update.test.ts 가 본다.
   await check('a new version shows up as a button in the rail', async () => {
     // CI 는 영어 Windows 다. 버튼 글자를 비교하므로 언어를 정해 둔다.

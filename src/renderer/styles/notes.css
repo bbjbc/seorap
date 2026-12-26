@@ -133,6 +133,9 @@
 .md-editor li > ul, .md-editor li > ol { margin-top: 0.2em; }
 .md-editor li p { margin: 0; }
 .md-editor li + li { margin-top: 0.2em; }
+/* 부모 없이 들여쓴 단계. 기호를 숨기고 번호도 세지 않는다. */
+.md-editor li:has(> ul:first-child, > ol:first-child) { list-style: none; counter-increment: list-item 0; }
+.md-editor li > ul:first-child, .md-editor li > ol:first-child { margin-top: 0; }
 .md-editor blockquote {
   margin: 0; padding: 0.1em 0 0.1em 0.9em;
   border-left: 3px solid var(--line-2); color: var(--text-2);

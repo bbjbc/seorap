@@ -11,9 +11,11 @@ import { useEffect, useState } from 'react';
 import { useT } from '../../lib/i18n';
 import { editNoteText } from './actions';
 import { CodeBlock } from './CodeBlock';
+import { copyText } from './copy-text';
 import { onEditorTextChanged } from './find';
 import { mdEditorHandle } from './handles';
 import { copySelectedImage, imageMenu, insertPastedFiles } from './images';
+import { ListIndent, ListItem } from './list-indent';
 import { createMarked } from './markdown-text';
 import { SlashMenu } from './slash';
 
@@ -29,9 +31,11 @@ export const MarkdownEditor = ({ text }: Props) => {
     // 렌더러가 그리기 전에 DOM 을 만들어 두면 첫 프레임에서 깜빡이지 않는다.
     immediatelyRender: false,
     extensions: [
-      // 코드 블록만 문법 강조가 되는 것으로 갈아 끼운다. 나머지는 StarterKit 그대로.
-      StarterKit.configure({ codeBlock: false }),
+      // 코드 블록은 문법 강조가 되는 것으로, 목록 항목은 부모 없이도 들여쓸 수 있는 것으로 갈아 끼운다.
+      StarterKit.configure({ codeBlock: false, listItem: false }),
       CodeBlock,
+      ListItem,
+      ListIndent,
       Markdown.configure({ marked }),
       Image.configure({ inline: false, allowBase64: false }),
       Placeholder.configure({ placeholder: t('notes.editor_ph') }),
@@ -46,6 +50,10 @@ export const MarkdownEditor = ({ text }: Props) => {
       handleDOMEvents: {
         contextmenu: (_view, event) => imageMenu(event),
         copy: (view, event) => copySelectedImage(view.state, event),
+      },
+      clipboardTextSerializer: (_slice, view) => {
+        const { doc, selection } = view.state;
+        return copyText(doc, selection.from, selection.to);
       },
       handlePaste: (_view, event) => insertPastedFiles(event.clipboardData),
       handleDrop: (_view, event) => {
