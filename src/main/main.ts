@@ -21,7 +21,7 @@ import { dayOf, eventStart, isBar } from '../shared/plan';
 import { tightenMarkdown } from '../shared/tight-markdown';
 import * as cb from './clipboard';
 import { docFromArgv, isDoc } from './doc-path';
-import { DOC_SCHEME, Docs, openInEditor } from './docs';
+import { DOC_SCHEME, Docs, openInEditor, programFrom } from './docs';
 import { currentLanguage, setLanguage, t } from './i18n';
 import { Planner } from './planner';
 import { type Pending, Reminders } from './reminders';
@@ -1146,6 +1146,26 @@ async function keepDoc(): Promise<string | null> {
   }
 }
 
+/** 편집기로 쓸 프로그램을 고른다. 쓸 수 없는 것을 골랐으면 안내 문구를 돌려준다. */
+async function pickEditor(): Promise<string | null> {
+  if (!win) return null;
+  const r = await dialog.showOpenDialog(win, {
+    title: t('settings.editor_pick_title'),
+    // 프로그램이 어디 설치됐는지 몰라도 바로가기로 고를 수 있다.
+    defaultPath: app.getPath('desktop'),
+    properties: ['openFile'],
+    filters: [
+      { name: t('settings.editor_programs'), extensions: ['exe', 'lnk'] },
+    ],
+  });
+  const picked = r.filePaths[0];
+  if (r.canceled || !picked) return null;
+  const editor = programFrom(picked);
+  if (!editor) return t('settings.editor_bad');
+  applySettings({ docs: { editor } });
+  return null;
+}
+
 async function pickDoc(kind: 'openFile' | 'openDirectory'): Promise<void> {
   if (!win) return;
   const r = await dialog.showOpenDialog(win, {
@@ -1391,8 +1411,9 @@ handle('docs:pickFile', () => pickDoc('openFile'));
 handle('docs:pickFolder', () => pickDoc('openDirectory'));
 handle('docs:edit', async () => {
   const file = docs?.current();
-  if (file) await openInEditor(file);
+  return file ? openInEditor(file, settings.data.docs.editor) : null;
 });
+handle('docs:pickEditor', () => pickEditor());
 handle('docs:keep', () => keepDoc());
 handle('docs:allowRemote', () => docs?.allowRemote());
 handle('docs:link', async (href) => (await docs?.follow(href)) ?? null);

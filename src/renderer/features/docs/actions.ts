@@ -54,7 +54,16 @@ export async function removeFromList(target: string): Promise<void> {
 
 export const pickDoc = (): void => void api.docs.pickFile();
 export const pickDocFolder = (): void => void api.docs.pickFolder();
-export const editDoc = (): void => void api.docs.edit();
+
+export async function editDoc(): Promise<void> {
+  const text = await api.docs.edit();
+  if (text) flash(text);
+}
+
+export async function pickEditor(): Promise<void> {
+  const text = await api.docs.pickEditor();
+  if (text) flash(text);
+}
 
 export async function keepDoc(): Promise<void> {
   const text = await api.docs.keep();

@@ -356,15 +356,51 @@ async function readDoc(
   }
 }
 
-/** 기본 앱으로 열면 서랍이 기본일 때 제자리로 돌아온다. VS Code 를 찾고, 없으면 메모장으로 연다. */
-export async function openInEditor(file: string): Promise<void> {
-  const code = await app
+/**
+ * 설정에서 고른 편집기로 연다. Windows 기본 앱으로 열면 서랍이 기본일 때 제자리로 돌아온다.
+ * 열지 못했으면 안내 문구를 돌려준다.
+ */
+export async function openInEditor(
+  file: string,
+  editor: string,
+): Promise<string | null> {
+  const exe =
+    editor === 'vscode'
+      ? ((await findVSCode()) ?? 'notepad.exe')
+      : editor === 'notepad'
+        ? 'notepad.exe'
+        : editor;
+  // 지워진 프로그램을 다른 것으로 몰래 바꾸지 않는다. 왜 다른 것이 열렸는지 알 수 없다.
+  if (path.isAbsolute(exe) && !fs.existsSync(exe)) return t('docs.no_editor');
+  return new Promise((resolve) => {
+    const child = spawn(exe, [file], { detached: true, stdio: 'ignore' });
+    child.once('error', (err) => {
+      console.error('editor failed', err);
+      resolve(t('docs.no_editor'));
+    });
+    child.once('spawn', () => {
+      child.unref();
+      resolve(null);
+    });
+  });
+}
+
+async function findVSCode(): Promise<string | null> {
+  const exe = await app
     .getApplicationInfoForProtocol('vscode://')
     .then((i) => i.path)
     .catch(() => '');
-  const exe =
-    /\.exe$/i.test(code) && fs.existsSync(code) ? code : 'notepad.exe';
-  const child = spawn(exe, [file], { detached: true, stdio: 'ignore' });
-  child.on('error', (err) => console.error('editor failed', err));
-  child.unref();
+  return /\.exe$/i.test(exe) && fs.existsSync(exe) ? exe : null;
+}
+
+/** 고른 것이 바로가기면 가리키는 프로그램으로 바꾼다. 실행 파일이 아니면 null. */
+export function programFrom(picked: string): string | null {
+  let exe = picked;
+  if (/\.lnk$/i.test(picked))
+    try {
+      exe = shell.readShortcutLink(picked).target;
+    } catch {
+      return null;
+    }
+  return /\.exe$/i.test(exe) && fs.existsSync(exe) ? exe : null;
 }

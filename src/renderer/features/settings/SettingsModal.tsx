@@ -12,6 +12,7 @@ import { BoardSection } from './sections/BoardSection';
 import { CalendarSection } from './sections/CalendarSection';
 import { CollectSection } from './sections/CollectSection';
 import { GeneralSection } from './sections/GeneralSection';
+import { MarkdownSection } from './sections/MarkdownSection';
 import { NotesSection } from './sections/NotesSection';
 import { ShortcutsSection } from './sections/ShortcutsSection';
 import { StorageSection } from './sections/StorageSection';
@@ -58,6 +59,7 @@ export const SettingsModal = () => {
           <BoardSection settings={settings} />
           <NotesSection settings={settings} />
           <CalendarSection />
+          <MarkdownSection settings={settings} />
           <VaultSection settings={settings} />
           <StorageSection
             settings={settings}

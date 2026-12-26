@@ -7,7 +7,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { dialog } from 'electron';
+import { dialog, shell } from 'electron';
 import type { DebugContext } from '../src/main/main';
 
 const ICON = path.join(__dirname, '..', '..', 'assets', 'icon.png');
@@ -389,6 +389,83 @@ export default async function run({
     await waitFor('unfolded', () =>
       js(`!document.querySelector('#viewDocs .side.collapsed')`),
     );
+  });
+
+  await check('the editor is the one chosen in settings', async () => {
+    const real = dialog.showOpenDialog.bind(dialog);
+    const answer = (picked: string | null): void => {
+      dialog.showOpenDialog = () =>
+        Promise.resolve({
+          canceled: picked === null,
+          filePaths: picked ? [picked] : [],
+        });
+    };
+    const editor = (): Promise<unknown> =>
+      js(`document.querySelector('#optEditor').value`);
+    const choose = (value: string): Promise<unknown> =>
+      js(`(() => {
+        const el = document.querySelector('#optEditor');
+        el.value = ${JSON.stringify(value)};
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      })()`);
+    const file = write('edit/고칠 글.md', '# 고칠 글');
+    await open(file);
+    await js('__seorap.openSettings()');
+    await waitFor('settings', () =>
+      js(`!!document.querySelector('#optEditor')`),
+    );
+    assert.equal(await editor(), 'vscode');
+    await choose('notepad');
+    await waitFor('notepad', async () => (await editor()) === 'notepad');
+    answer(null); // 취소하면 그대로
+    await choose('pick');
+    await new Promise((r) => setTimeout(r, 200));
+    assert.equal(await editor(), 'notepad');
+    answer(file); // 프로그램이 아닌 것
+    await choose('pick');
+    await waitFor('refused', async () =>
+      String(await js('document.body.innerText')).includes(
+        '바로가기를 골라 주세요',
+      ),
+    );
+    assert.equal(await editor(), 'notepad');
+    // 받은 파일 이름을 적어 두는 가짜 편집기. 바로가기로 고른다.
+    const exe = path.join(dir, 'edit', '내 편집기.exe');
+    fs.copyFileSync(
+      path.join(
+        process.env['SystemRoot'] ?? 'C:\\Windows',
+        'System32',
+        'where.exe',
+      ),
+      exe,
+    );
+    const link = path.join(dir, 'edit', '편집기.lnk');
+    assert.ok(shell.writeShortcutLink(link, { target: exe }));
+    answer(link);
+    await choose('pick');
+    await waitFor('picked', async () =>
+      String(await editor())
+        .toLowerCase()
+        .endsWith('내 편집기.exe'),
+    );
+    await js(
+      `document.querySelector('#optEditor').scrollIntoView({ block: 'center' })`,
+    );
+    await shot('settings-editor');
+    dialog.showOpenDialog = real;
+    assert.equal(await js('scrap.docs.edit()'), null);
+    // 프로그램이 지워졌으면 다른 것을 열지 않고 알려 준다.
+    await waitFor('deleted', () => {
+      try {
+        fs.rmSync(exe);
+        return true;
+      } catch {
+        return false; // 아직 실행 중
+      }
+    });
+    assert.match(String(await js('scrap.docs.edit()')), /다시 골라/);
+    await js(`scrap.setSettings({ docs: { editor: 'vscode' } })`);
+    await js('__seorap.closeAllModals()');
   });
 
   // ---------- 엣지케이스 ----------

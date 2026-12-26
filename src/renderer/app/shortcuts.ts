@@ -130,7 +130,9 @@ function onKeyDown(e: KeyboardEvent): void {
     return;
   }
   if (mod && ui.mode === 'docs') {
-    const run = { '\\': toggleDocSidebar, o: pickDoc, e: editDoc }[key];
+    const run = { '\\': toggleDocSidebar, o: pickDoc, e: () => void editDoc() }[
+      key
+    ];
     if (run) {
       e.preventDefault();
       if (!e.repeat) run();

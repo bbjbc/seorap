@@ -139,6 +139,8 @@ declare namespace Seorap {
       files: string[];
       folders: { path: string; closed: boolean }[];
       last: string | null;
+      /** 'vscode'(없으면 메모장), 'notepad', 또는 직접 고른 프로그램의 경로 */
+      editor: string;
     };
     calendar: { holidays: boolean | null; observances: boolean | null };
     cleanup: { enabled: boolean; days: number };
@@ -346,7 +348,8 @@ declare namespace Seorap {
     'docs:toggle': { args: [dir: string]; result: void };
     'docs:pickFile': { args: []; result: void };
     'docs:pickFolder': { args: []; result: void };
-    'docs:edit': { args: []; result: void };
+    'docs:edit': { args: []; result: string | null };
+    'docs:pickEditor': { args: []; result: string | null };
     'docs:keep': { args: []; result: string | null };
     'docs:allowRemote': { args: []; result: void };
     'docs:link': { args: [href: string]; result: string | null };
@@ -517,7 +520,10 @@ declare namespace Seorap {
     toggle(dir: string): Promise<void>;
     pickFile(): Promise<void>;
     pickFolder(): Promise<void>;
-    edit(): Promise<void>;
+    /** 편집기로 연다. 열지 못했으면 안내 문구를 돌려받는다. */
+    edit(): Promise<string | null>;
+    /** 편집기로 쓸 프로그램을 고른다. 고른 것은 설정에 저장된다. */
+    pickEditor(): Promise<string | null>;
     /** 서랍에 넣고 안내 문구를 돌려받는다. */
     keep(): Promise<string | null>;
     allowRemote(): Promise<void>;

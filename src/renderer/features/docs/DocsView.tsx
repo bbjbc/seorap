@@ -201,7 +201,7 @@ const DocPane = ({ sidebar }: { sidebar: boolean }) => {
               className="btn ghost small"
               id="btnDocEdit"
               title="Ctrl+E"
-              onClick={editDoc}
+              onClick={() => void editDoc()}
             >
               {t('docs.edit')}
             </button>

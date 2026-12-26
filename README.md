@@ -109,7 +109,7 @@ Ctrl + 6                       Vault. Create a master password the first time (i
 | **Notes** | A Notepad replacement. Recency-sorted list instead of tabs, autosave instead of a save button. Each note is plain text or rich text (headings, images, highlighted code) and is saved as Markdown. Drop `.txt` or `.md` files to import. | `Ctrl+N` new note, `Ctrl+K` quick open |
 | **Calendar** | Month and week views. All-day and multi-day events, alerts before they start. Alerts missed while the app was closed show up at the next launch. | click an empty day = new event, `Ctrl+N` new event |
 | **Planner** | Seven columns, Sunday to Saturday, plus a "No date" list. Unfinished to-dos stay on their day and are gathered under "Overdue". | drag = move to another day, `Ctrl+N` new to-do |
-| **Markdown** | A read-only view of `.md` files with tables, checkboxes, highlighted code and local images. Removing one from the list leaves the file alone. With the installed version, pick Seorap under "Open with" in Explorer to open files by double-click. | `Ctrl+O` open file, `Ctrl+E` open in editor, `Ctrl+\` fold the list |
+| **Markdown** | A read-only view of `.md` files with tables, checkboxes, highlighted code and local images. Removing one from the list leaves the file alone. With the installed version, pick Seorap under "Open with" in Explorer to open files by double-click. | `Ctrl+O` open file, `Ctrl+E` open in editor (pick the program in Settings), `Ctrl+\` fold the list |
 | **Vault** | Passwords, API keys, certificate PINs. Each entry is encrypted whole; nothing is readable while locked, not even names. | "Copy" clears the clipboard after 30 s, locks after 5 min idle |
 
 More screenshots are in [docs/screenshots](docs/screenshots).

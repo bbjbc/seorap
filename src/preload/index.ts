@@ -89,6 +89,7 @@ const api: Seorap.Api = {
     pickFile: () => invoke('docs:pickFile'),
     pickFolder: () => invoke('docs:pickFolder'),
     edit: () => invoke('docs:edit'),
+    pickEditor: () => invoke('docs:pickEditor'),
     keep: () => invoke('docs:keep'),
     allowRemote: () => invoke('docs:allowRemote'),
     link: (href) => invoke('docs:link', href),

@@ -275,6 +275,15 @@ const SEORAP_KO = {
   'settings.wysiwyg_hint':
     '제목·굵게·목록이 적는 대로 바로 보이고 이미지도 넣을 수 있어요. 메모마다 따로 바꿀 수 있습니다.',
   'settings.font_size': '글자 크기',
+  'settings.editor': '편집기',
+  'settings.editor_vscode': 'VS Code (없으면 메모장)',
+  'settings.editor_notepad': '메모장',
+  'settings.editor_pick': '직접 고르기…',
+  'settings.editor_pick_title': '편집기로 쓸 프로그램 고르기',
+  'settings.editor_programs': '프로그램, 바로가기',
+  'settings.editor_bad': '프로그램(.exe)이나 바로가기를 골라 주세요',
+  'settings.editor_hint':
+    '"편집기로 열기"를 누르면 열릴 프로그램이에요. 직접 고를 때는 바탕화면 바로가기를 골라도 돼요.',
   'settings.vault': '금고',
   'settings.autolock': '자동 잠금',
   'settings.autolock_1': '1분 미사용',
@@ -494,6 +503,7 @@ const SEORAP_KO = {
   'docs.too_big': '5MB가 넘는 문서는 여기서 열 수 없어요',
   'docs.unreadable': '파일을 읽을 수 없어요',
   'docs.no_target': '링크가 가리키는 파일이 없어요',
+  'docs.no_editor': '편집기를 열 수 없어요. 설정에서 다시 골라 주세요',
 };
 
 export type LocaleKey = keyof typeof SEORAP_KO;
@@ -762,6 +772,15 @@ const SEORAP_EN: Record<LocaleKey, string> = {
   'settings.wysiwyg_hint':
     'Headings, bold and lists render as you type, and you can drop images in. Each note can override this.',
   'settings.font_size': 'Font size',
+  'settings.editor': 'Editor',
+  'settings.editor_vscode': 'VS Code (Notepad if missing)',
+  'settings.editor_notepad': 'Notepad',
+  'settings.editor_pick': 'Choose a program…',
+  'settings.editor_pick_title': 'Choose a program to edit with',
+  'settings.editor_programs': 'Programs and shortcuts',
+  'settings.editor_bad': 'Pick a program (.exe) or a shortcut to one',
+  'settings.editor_hint':
+    'The program "Open in editor" starts. When choosing one, a desktop shortcut works too.',
   'settings.vault': 'Vault',
   'settings.autolock': 'Auto-lock',
   'settings.autolock_1': 'after 1 min idle',
@@ -978,6 +997,7 @@ const SEORAP_EN: Record<LocaleKey, string> = {
   'docs.too_big': 'Documents over 5 MB cannot be opened here',
   'docs.unreadable': 'Could not read the file',
   'docs.no_target': 'The linked file does not exist',
+  'docs.no_editor': 'Could not start the editor. Choose it again in Settings',
 };
 
 export const LOCALES: Record<Lang, Record<LocaleKey, string>> = {
