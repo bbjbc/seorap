@@ -38,6 +38,7 @@ Things you only need for a while never have a place to go. So they end up as Sla
 - On the board, click a card to copy it, drag it into another app to drop it as a file
 - A notepad with no save button. Stop typing and it is saved; `Ctrl+K` searches note bodies and opens the match, `Ctrl+F` finds inside the open note, and the list can be reordered by dragging
 - A calendar and a weekly planner: events (including multi-day ones) and to-dos with alerts in the corner of the screen, linked to notes or board cards. South Korean holidays can be shown too (Settings). It does not sync with other calendars
+- A Markdown viewer: read `.md` files without starting an editor. Files are read where they are, never copied or changed. Add whole folders, and the page refreshes when another editor saves
 - A master-password vault: scrypt + AES-256-GCM, auto-lock, copied passwords cleared from the clipboard after 30 seconds
 - Duplicates are caught by hash, deletes can be undone for six seconds, old items can be cleaned up automatically
 - English and Korean UI (Settings > General). When a new version is out, a single quiet button appears in the rail. Click it to download inside the app, and once more to install and reopen (the portable build opens the download page instead)
@@ -85,7 +86,7 @@ With the window open you can also drop files or images onto it, or press `Ctrl+V
 ```
 click a card          Copied to the clipboard
 drag a card           Lands in Slack, Explorer or mail as a file
-double-click          Images open large, text opens in the notes editor, links show their details
+double-click          Images open large, text opens in the notes editor, .md files in the Markdown view, links show their details
 ```
 
 **4. Notes and vault**
@@ -93,12 +94,12 @@ double-click          Images open large, text opens in the notes editor, links s
 ```
 Ctrl + 2   →  Ctrl + N        New note. Just type; it saves itself
 Ctrl + K                       Search note bodies with a few characters and jump in
-Ctrl + 5                       Vault. Create a master password the first time (it cannot be recovered)
+Ctrl + 6                       Vault. Create a master password the first time (it cannot be recovered)
 ```
 
 ---
 
-## Five drawers
+## Six drawers
 
 | Drawer | What goes in | Muscle memory |
 |---|---|---|
@@ -106,6 +107,7 @@ Ctrl + 5                       Vault. Create a master password the first time (i
 | **Notes** | A Notepad replacement. Recency-sorted list instead of tabs, autosave instead of a save button. Each note is plain text or rich text (headings, images, highlighted code) and is saved as Markdown. Drop `.txt` or `.md` files to import. | `Ctrl+N` new note, `Ctrl+K` quick open |
 | **Calendar** | Month and week views. All-day and multi-day events, alerts before they start. Alerts missed while the app was closed show up at the next launch. | click an empty day = new event, `Ctrl+N` new event |
 | **Planner** | Seven columns, Sunday to Saturday, plus a "No date" list. Unfinished to-dos stay on their day and are gathered under "Overdue". | drag = move to another day, `Ctrl+N` new to-do |
+| **Markdown** | A read-only view of `.md` files with tables, checkboxes, highlighted code and local images. Removing one from the list leaves the file alone. With the installed version, pick Seorap under "Open with" in Explorer to open files by double-click. | `Ctrl+O` open file, `Ctrl+E` open in editor, `Ctrl+\` fold the list |
 | **Vault** | Passwords, API keys, certificate PINs. Each entry is encrypted whole; nothing is readable while locked, not even names. | "Copy" clears the clipboard after 30 s, locks after 5 min idle |
 
 More screenshots are in [docs/screenshots](docs/screenshots).
@@ -118,7 +120,7 @@ More screenshots are in [docs/screenshots](docs/screenshots).
 | `Ctrl+Alt+V` | Save clipboard now | Global |
 | `Ctrl+Alt+N` | New note | Global |
 | `Ctrl+1` `Ctrl+2` `Ctrl+3` | Board / Notes / Calendar | App |
-| `Ctrl+4` `Ctrl+5` | Planner / Vault | App |
+| `Ctrl+4` `Ctrl+5` `Ctrl+6` | Planner / Markdown / Vault | App |
 | `Ctrl+K` | Quick open | App |
 | `Ctrl+N` | New note / event / to-do / vault entry (depends on the view) | App |
 | `Ctrl+V` | Paste clipboard as an item (board) | App |
@@ -146,7 +148,7 @@ The three global shortcuts can be remapped in Settings.
 
 Originals are plain files, so there is no item limit and the folder opens in Explorer like any other. The grid renders thumbnails only, and only the visible cards, so thousands of items stay fast. Settings > Storage can move the folder to another drive or into OneDrive. Using the same folder from several PCs **at the same time** can overwrite `index.json`, so concurrent use is not supported yet.
 
-> **Network**: the app talks to the network only to fetch a link's title, to download images dragged from a browser, and (every 6 hours, can be turned off in Settings > Updates) to ask GitHub Releases for the latest version number. A new version is downloaded only when you click the update button. It collects no usage data and never sends your items anywhere.
+> **Network**: the app talks to the network only to fetch a link's title, to download images dragged from a browser, to load a Markdown document's online images after you click "Load images", and (every 6 hours, can be turned off in Settings > Updates) to ask GitHub Releases for the latest version number. A new version is downloaded only when you click the update button. It collects no usage data and never sends your items anywhere.
 
 ---
 

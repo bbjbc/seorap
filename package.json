@@ -51,6 +51,7 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^5.2.0",
+    "dompurify": "^3.5.2",
     "electron": "^44.9.1",
     "electron-builder": "^26.15.3",
     "electron-updater": "^6.8.11",
@@ -77,7 +78,7 @@
     },
     "files": [
       "out/**/*",
-      "!out/main/{dev-functional,debug-shots,gen-icons,planner-functional,quit-save,run-tests}.js",
+      "!out/main/{dev-functional,docs-functional,debug-shots,gen-icons,planner-functional,quit-save,run-tests}.js",
       "assets/icon.ico",
       "assets/icon.png",
       "package.json"
@@ -103,6 +104,7 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
+      "include": "assets/installer.nsh",
       "shortcutName": "서랍 (Seorap)",
       "artifactName": "Seorap-Setup-${version}.exe"
     },

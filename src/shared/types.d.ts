@@ -99,7 +99,7 @@ declare namespace Seorap {
   // ---------- 설정 ----------
   type CardSize = 'small' | 'medium' | 'large';
   type ClickAction = 'copy' | 'detail';
-  type Mode = 'board' | 'notes' | 'calendar' | 'planner' | 'vault';
+  type Mode = 'board' | 'notes' | 'calendar' | 'planner' | 'vault' | 'docs';
   type ShortcutKey = 'toggle' | 'quickSave' | 'newNote';
   type NoteSort = 'recent' | 'manual';
   /** UI 언어. 'system' 은 OS 언어를 따른다 (한국어가 아니면 영어). */
@@ -133,6 +133,13 @@ declare namespace Seorap {
       genSymbols: boolean;
     };
     /** 한국 공휴일과 기념일·절기 표시. null 은 아직 고르지 않은 상태로, 한국어 UI 에서만 보인다. */
+    /** files, folders: 마크다운 화면의 왼쪽 목록. last: 마지막으로 본 문서 */
+    docs: {
+      sidebar: boolean;
+      files: string[];
+      folders: { path: string; closed: boolean }[];
+      last: string | null;
+    };
     calendar: { holidays: boolean | null; observances: boolean | null };
     cleanup: { enabled: boolean; days: number };
     /** 새 버전 자동 확인 (GitHub Releases 조회, 6시간마다). 끄면 설정에서 수동 확인만. */
@@ -324,11 +331,25 @@ declare namespace Seorap {
     'items:reorder': { args: [ids: string[]]; result: void };
     'items:copy': { args: [id: string]; result: boolean };
     'items:open': { args: [id: string]; result: void };
+    'items:view': { args: [id: string]; result: void };
     'items:showInFolder': { args: [id: string]; result: void };
     'items:contextMenu': {
       args: [ids: string[], inNote?: boolean];
       result: void;
     };
+
+    'docs:get': { args: []; result: DocsState | null };
+    'docs:refresh': { args: []; result: void };
+    'docs:open': { args: [file: string]; result: void };
+    'docs:add': { args: [paths: string[]]; result: boolean };
+    'docs:remove': { args: [target: string]; result: void };
+    'docs:toggle': { args: [dir: string]; result: void };
+    'docs:pickFile': { args: []; result: void };
+    'docs:pickFolder': { args: []; result: void };
+    'docs:edit': { args: []; result: void };
+    'docs:keep': { args: []; result: string | null };
+    'docs:allowRemote': { args: []; result: void };
+    'docs:link': { args: [href: string]; result: string | null };
 
     'vault:status': { args: []; result: VaultStatus };
     'vault:setup': {
@@ -400,6 +421,9 @@ declare namespace Seorap {
 
   /** 메인 → 렌더러 단방향 이벤트 */
   interface Events {
+    'docs:changed': DocsState;
+    /** 문서 화면으로 옮긴다. */
+    'docs:show': undefined;
     'items:changed': ItemsChangedEvent;
     'ui:action': UiAction;
     'ui:flash': Flash;
@@ -455,6 +479,54 @@ declare namespace Seorap {
     onOpen(cb: (ref: PlanRef) => void): Unsubscribe;
   }
 
+  interface DocsState {
+    file: string | null;
+    title: string;
+    /** 문서가 있는 폴더. 보드에서 열었으면 빈 문자열 */
+    dir: string;
+    /** 하나씩 넣은 문서. hint 는 들어 있는 폴더 이름 */
+    files: { name: string; path: string; hint: string }[];
+    /** 통째로 넣은 폴더. hint 는 이름이 겹칠 때만 있는 윗폴더 이름 */
+    folders: {
+      name: string;
+      path: string;
+      hint: string;
+      closed: boolean;
+      files: { name: string; path: string }[];
+    }[];
+    /** 내용이 바뀔 때만 오른다. */
+    rev: number;
+    data: Uint8Array | null;
+    error: string | null;
+    /** 이 문서에서 바깥 그림을 불러오기로 했는지 */
+    remote: boolean;
+    canKeep: boolean;
+  }
+
+  /** 문서를 열면 결과는 onChanged 로 온다. */
+  interface DocsApi {
+    get(): Promise<DocsState | null>;
+    /** 넣어 둔 폴더와 보던 문서를 다시 확인한다. */
+    refresh(): Promise<void>;
+    open(file: string): Promise<void>;
+    /** 파일과 폴더를 목록에 넣고 첫 번째를 연다. 넣을 것이 없으면 false. */
+    add(paths: string[]): Promise<boolean>;
+    /** 파일이나 폴더를 목록에서만 뺀다. */
+    remove(target: string): Promise<void>;
+    /** 폴더를 접거나 펼친다. */
+    toggle(dir: string): Promise<void>;
+    pickFile(): Promise<void>;
+    pickFolder(): Promise<void>;
+    edit(): Promise<void>;
+    /** 서랍에 넣고 안내 문구를 돌려받는다. */
+    keep(): Promise<string | null>;
+    allowRemote(): Promise<void>;
+    /** 안내할 말이 있으면 돌려받는다. */
+    link(href: string): Promise<string | null>;
+    onChanged(cb: (s: DocsState) => void): Unsubscribe;
+    onShow(cb: () => void): Unsubscribe;
+  }
+
   interface Api {
     listItems(): Promise<ClientItem[]>;
     fullText(id: string): Promise<string>;
@@ -469,6 +541,8 @@ declare namespace Seorap {
     reorderItems(ids: string[]): Promise<void>;
     copyItem(id: string): Promise<boolean>;
     openItem(id: string): Promise<void>;
+    /** 마크다운 파일을 문서 화면에서 연다. */
+    viewItem(id: string): Promise<void>;
     showInFolder(id: string): Promise<void>;
     /** inNote: 메모 본문 속 그림. 지우기처럼 메모를 깨뜨리는 항목은 뺀다. */
     contextMenu(ids: string[], inNote?: boolean): Promise<void>;
@@ -477,6 +551,7 @@ declare namespace Seorap {
 
     vault: VaultApi;
     planner: PlannerApi;
+    docs: DocsApi;
 
     getSettings(): Promise<SettingsBundle>;
     setSettings(patch: SettingsPatch): Promise<SettingsApplyResult>;

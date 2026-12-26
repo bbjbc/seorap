@@ -5,6 +5,7 @@ import { useBoardStore } from '../../stores/board';
 import { findItem, type Item, useItemsStore } from '../../stores/items';
 import { useNotesStore } from '../../stores/notes';
 import { useUiStore } from '../../stores/ui';
+import { isDocName } from '../docs/actions';
 import { flushNoteSave, openNote } from '../notes/actions';
 import { noteRefIds } from '../notes/selectors';
 import { flash } from '../overlays/actions';
@@ -36,17 +37,23 @@ export async function copyItem(id: string): Promise<boolean> {
   return ok;
 }
 
-/** 글은 메모 편집기로, 나머지는 상세 모달로. */
+/** 글은 메모 편집기로, 마크다운 파일은 문서 화면으로, 나머지는 상세 모달로. */
 export function openAny(id: string): void {
   const it = findItem(id);
   if (!it) return;
   if (it.type === 'text') {
     setMode('notes');
     openNote(id);
-  } else useUiStore.getState().openDetail(id);
+  } else if (it.type === 'file' && isDocName(`.${it.ext ?? ''}`))
+    void api.viewItem(id);
+  else useUiStore.getState().openDetail(id);
 }
 
-export const openDetail = openAny;
+/** 메뉴의 "자세히 보기". 마크다운 파일도 문서 화면 대신 상세 모달을 연다. */
+export function openDetail(id: string): void {
+  if (findItem(id)?.type === 'text') openAny(id);
+  else useUiStore.getState().openDetail(id);
+}
 
 // ---------- 삭제 (6초 안에 실행 취소 가능) ----------
 let undoTimer: number | null = null;

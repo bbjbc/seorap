@@ -1,5 +1,6 @@
 // 메인 → 렌더러 이벤트 구독. 한 번만 설치하고, 스토어와 액션으로 흘려보낸다.
 
+import { loadDocs, receiveDocs } from '../features/docs/actions';
 import {
   cancelDelete,
   openDetail,
@@ -120,6 +121,7 @@ function onWindowShown(): void {
   if (mode === 'notes' && useNotesStore.getState().noteId)
     editorHandle.get()?.focus();
   if (mode === 'vault') void refreshVault();
+  if (mode === 'docs') void loadDocs();
 }
 
 export function subscribeIpc(): () => void {
@@ -137,6 +139,15 @@ export function subscribeIpc(): () => void {
     api.onUpdateChanged(showUpdate),
     api.planner.onChanged((d) => usePlannerStore.getState().setData(d)),
     api.planner.onOpen(openRef),
+    api.docs.onChanged((s) => void receiveDocs(s)),
+    api.docs.onShow(() => {
+      // 쓰던 것이 있는 입력 창은 그대로 두고, 보기만 하는 창은 닫는다.
+      const ui = useUiStore.getState();
+      ui.closeDetail();
+      ui.setSettingsOpen(false);
+      ui.setSwitcherOpen(false);
+      setMode('docs');
+    }),
   ];
   return () => {
     for (const off of offs) off();

@@ -35,6 +35,7 @@ export default defineConfig({
           index: resolve(__dirname, 'src/main/main.ts'),
           'dev-functional': resolve(__dirname, 'scripts/dev-functional.ts'),
           'debug-shots': resolve(__dirname, 'scripts/debug-shots.ts'),
+          'docs-functional': resolve(__dirname, 'scripts/docs-functional.ts'),
           'gen-icons': resolve(__dirname, 'scripts/gen-icons.ts'),
           'planner-functional': resolve(
             __dirname,

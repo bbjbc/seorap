@@ -32,7 +32,11 @@ function onDragEnter(e: DragEvent): void {
   dragDepth++;
   const ui = useUiStore.getState();
   ui.setDropText(
-    ui.mode === 'notes' ? t('board.drop_as_note') : t('board.drop_here'),
+    ui.mode === 'notes'
+      ? t('board.drop_as_note')
+      : ui.mode === 'docs'
+        ? t('docs.drop')
+        : t('board.drop_here'),
   );
 }
 
@@ -61,6 +65,11 @@ const IMAGE_URL_RE = /\.(png|jpe?g|gif|webp|bmp|svg|avif)(\?|$)/i;
 async function handleDrop(dt: DataTransfer): Promise<void> {
   const mode = useUiStore.getState().mode;
   const files = Array.from(dt.files);
+  // 마크다운 화면에서는 저장하지 않고 연다. 문서도 폴더도 아니면 다른 화면처럼 서랍에 넣는다.
+  if (mode === 'docs' && files.length) {
+    const paths = files.map((f) => api.getPathForFile(f)).filter(Boolean);
+    if (paths.length && (await api.docs.add(paths))) return;
+  }
   let added = 0;
   let dup = 0;
   const bump = (r: Seorap.AddOutcome | null): void => {

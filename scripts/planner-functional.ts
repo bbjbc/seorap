@@ -281,8 +281,8 @@ export default async function run({
     await shot('planner');
   });
 
-  await check('Ctrl+1 to Ctrl+5 follow the order of the rail', async () => {
-    const order = ['board', 'notes', 'calendar', 'planner', 'vault'];
+  await check('Ctrl+1 to Ctrl+6 follow the order of the rail', async () => {
+    const order = ['board', 'notes', 'calendar', 'planner', 'docs', 'vault'];
     for (const [i, mode] of order.entries()) {
       const key = { keyCode: String(i + 1), modifiers: ['control' as const] };
       win.webContents.sendInputEvent({ type: 'keyDown', ...key });

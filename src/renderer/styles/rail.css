@@ -10,7 +10,7 @@
 .rail-logo img { width: 100%; height: 100%; display: block; border-radius: 8px; }
 .rail-btn {
   position: relative;
-  width: 54px; height: 54px; border: 0; border-radius: 12px;
+  width: 62px; height: 54px; border: 0; border-radius: 12px;
   background: transparent; color: var(--muted);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   font-size: 11px; transition: background .12s, color .12s;
@@ -19,7 +19,7 @@
 .rail-btn:hover { background: var(--bg-3); color: var(--text); }
 .rail-btn.active { background: var(--bg-4); color: var(--text); }
 .rail-btn.active::before {
-  content: ""; position: absolute; left: -7px; top: 15px; width: 3px; height: 24px; border-radius: 3px; background: var(--accent);
+  content: ""; position: absolute; left: -3px; top: 15px; width: 3px; height: 24px; border-radius: 3px; background: var(--accent);
 }
 .rail-dot { position: absolute; top: 9px; right: 11px; width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(111,211,154,0.18); }
 .rail-dot.accent { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -27,4 +27,4 @@
 .rail-btn.update:hover { background: var(--accent-soft); color: var(--accent); }
 .rail-spacer { flex: 1; }
 /* 창을 가장 낮게 줄여도 설정 버튼까지 들어가게 한다. */
-@media (max-height: 560px) { .rail-btn { height: 46px; } .rail-btn.active::before { top: 11px; } }
+@media (max-height: 640px) { .rail { gap: 2px; } .rail-btn { height: 42px; gap: 2px; } .rail-btn.active::before { top: 9px; } }

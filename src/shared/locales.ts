@@ -47,7 +47,9 @@ const SEORAP_KO = {
   'rail.planner': '플래너',
   'rail.planner_title': '주간 플래너 (Ctrl+4)',
   'rail.vault': '금고',
-  'rail.vault_title': '금고 (Ctrl+5)',
+  'rail.vault_title': '금고 (Ctrl+6)',
+  'rail.docs': '마크다운',
+  'rail.docs_title': '마크다운 (Ctrl+5)',
   'rail.clipboard': '클립보드',
   'rail.clipboard_title':
     '지금 클립보드에 있는 내용을 보드에 저장 (보드에서는 Ctrl+V)',
@@ -327,7 +329,7 @@ const SEORAP_KO = {
   'settings.update_failed': '확인하지 못했어요 ({e})',
   'settings.update_last': '마지막 확인 {t}',
   'settings.about_keys':
-    'Ctrl+1~5 모드 전환 · Ctrl+K 빠른 찾기 · Esc 창 숨기기',
+    'Ctrl+1~6 모드 전환 · Ctrl+K 빠른 찾기 · Esc 창 숨기기',
   'settings.star': '⭐ GitHub에서 스타 주기',
   'settings.issue': '버그 신고 · 제안',
   'settings.master_title': '마스터 비밀번호 변경',
@@ -469,6 +471,29 @@ const SEORAP_KO = {
   'remind.task': '할 일',
   'remind.missed': '놓친 알림',
   'remind.missed_n': '놓친 알림 {n}개',
+
+  // 문서
+  'docs.open_file': '파일 열기',
+  'docs.open_file_title': '파일 열기 (Ctrl+O)',
+  'docs.open_folder': '폴더 열기',
+  'docs.empty_desc':
+    '마크다운(.md) 파일이나 폴더를 열거나 여기로 끌어다 놓으세요',
+  'docs.pick_desc': '왼쪽 목록에서 문서를 고르세요',
+  'docs.drop': '놓으면 문서를 열어요',
+  'docs.none_here': 'md 파일이 없어요',
+  'docs.none_yet': '연 문서가 없어요',
+  'docs.files': '파일',
+  'docs.folders': '폴더',
+  'docs.remove': '목록에서 빼기 (원본은 그대로)',
+  'docs.removed': '목록에서 뺐어요. 원본은 그대로 있어요',
+  'docs.keep': '서랍에 넣기',
+  'docs.edit': '편집기로 열기',
+  'docs.remote': '인터넷에 있는 그림 {n}개를 불러오지 않았어요',
+  'docs.load_remote': '그림 불러오기',
+  'docs.empty': '빈 문서예요',
+  'docs.too_big': '5MB가 넘는 문서는 여기서 열 수 없어요',
+  'docs.unreadable': '파일을 읽을 수 없어요',
+  'docs.no_target': '링크가 가리키는 파일이 없어요',
 };
 
 export type LocaleKey = keyof typeof SEORAP_KO;
@@ -515,7 +540,9 @@ const SEORAP_EN: Record<LocaleKey, string> = {
   'rail.planner': 'Planner',
   'rail.planner_title': 'Weekly planner (Ctrl+4)',
   'rail.vault': 'Vault',
-  'rail.vault_title': 'Vault (Ctrl+5)',
+  'rail.vault_title': 'Vault (Ctrl+6)',
+  'rail.docs': 'Markdown',
+  'rail.docs_title': 'Markdown (Ctrl+5)',
   'rail.clipboard': 'Clipboard',
   'rail.clipboard_title':
     'Save what is on the clipboard now (Ctrl+V on the board)',
@@ -790,7 +817,7 @@ const SEORAP_EN: Record<LocaleKey, string> = {
   'settings.update_failed': 'Could not check ({e})',
   'settings.update_last': 'Last checked {t}',
   'settings.about_keys':
-    'Ctrl+1~5 switch mode · Ctrl+K quick find · Esc hide window',
+    'Ctrl+1~6 switch mode · Ctrl+K quick find · Esc hide window',
   'settings.star': '⭐ Star on GitHub',
   'settings.issue': 'Report a bug · Suggest',
   'settings.master_title': 'Change master password',
@@ -930,6 +957,27 @@ const SEORAP_EN: Record<LocaleKey, string> = {
   'remind.task': 'To-do',
   'remind.missed': 'Missed alert',
   'remind.missed_n': '{n} missed alerts',
+
+  'docs.open_file': 'Open file',
+  'docs.open_file_title': 'Open file (Ctrl+O)',
+  'docs.open_folder': 'Open folder',
+  'docs.empty_desc': 'Open a Markdown (.md) file or folder, or drop one here',
+  'docs.pick_desc': 'Pick a document from the list',
+  'docs.drop': 'Drop to open the document',
+  'docs.none_here': 'No Markdown files',
+  'docs.none_yet': 'No document opened yet',
+  'docs.files': 'Files',
+  'docs.folders': 'Folders',
+  'docs.remove': 'Remove from the list (the original stays)',
+  'docs.removed': 'Removed from the list. The original file is untouched',
+  'docs.keep': 'Save to Seorap',
+  'docs.edit': 'Open in editor',
+  'docs.remote': 'Images from the internet not loaded: {n}',
+  'docs.load_remote': 'Load images',
+  'docs.empty': 'This document is empty',
+  'docs.too_big': 'Documents over 5 MB cannot be opened here',
+  'docs.unreadable': 'Could not read the file',
+  'docs.no_target': 'The linked file does not exist',
 };
 
 export const LOCALES: Record<Lang, Record<LocaleKey, string>> = {

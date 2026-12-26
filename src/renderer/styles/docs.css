@@ -1,0 +1,91 @@
+/* ===== 문서 ===== */
+/* 글 모양은 메모 편집기(.md-editor)와 같이 쓰고, 편집기에 없는 표와 체크박스만 더한다. */
+.doc-list { flex: 1; min-height: 0; overflow-y: auto; padding: 6px; }
+.doc-row { position: relative; display: flex; }
+.doc-item {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px;
+  border: 0; border-radius: 9px; background: transparent; color: var(--text-2); text-align: left;
+}
+.doc-item span { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.doc-item small {
+  flex: 0 1000 auto; min-width: 24px; margin-left: auto; color: var(--muted); font-size: 11px; font-weight: 400;
+  text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.doc-row:hover .doc-item { background: var(--bg-3); color: var(--text); }
+.doc-row .doc-item[aria-current] { background: var(--bg-4); color: var(--text); font-weight: 600; }
+.doc-row.nested { padding-left: 18px; }
+.doc-fold { padding-left: 6px; color: var(--text); font-weight: 600; }
+.doc-fold svg {
+  flex: none; width: 14px; height: 14px; fill: none; stroke: var(--muted); stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round; transition: transform .12s;
+}
+.doc-fold[aria-expanded="true"] svg { transform: rotate(90deg); }
+/* 빼기 버튼은 올렸을 때만 보이고, 오른쪽 글자 자리에 겹쳐 줄이 밀리지 않는다. */
+.doc-x {
+  position: absolute; right: 6px; top: 5px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 7px;
+  display: flex; align-items: center; justify-content: center; background: transparent; color: var(--muted); opacity: 0;
+}
+.doc-x svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.doc-row:hover .doc-x, .doc-x:focus-visible { opacity: 1; }
+.doc-row:hover:has(.doc-x) small, .doc-row:has(.doc-x:focus-visible) small { visibility: hidden; }
+.doc-x:hover { background: var(--line-2); color: var(--text); }
+.doc-list h4 { margin: 12px 12px 4px; color: var(--muted); font-size: 11px; font-weight: 600; }
+.doc-list h4:first-child { margin-top: 6px; }
+.doc-none { margin: 0; padding: 24px 12px; text-align: center; color: var(--muted); font-size: 12px; }
+.doc-none.nested { padding: 6px 12px 8px 30px; text-align: left; }
+#viewDocs .side-foot .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+#viewDocs .side-foot svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#docTitle { flex: 0 1 auto; }
+/* 좁아지면 폴더부터 줄인다. */
+.doc-dir {
+  flex: 0 1000 auto; min-width: 0; color: var(--muted); font-size: 12px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#viewDocs .pane-actions .btn { white-space: nowrap; }
+#viewDocs .pane .pane-actions { gap: 6px; }
+.doc-remote {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 6px 16px; border-bottom: 1px solid var(--line); background: var(--bg-2);
+  color: var(--text-2); font-size: 12px;
+}
+.doc-empty {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; padding: 40px; color: var(--muted); text-align: center;
+}
+.doc-empty p { margin: 0; }
+.doc-empty div:last-child { display: flex; gap: 8px; }
+.doc-note { margin: 0; padding-top: 18vh; text-align: center; color: var(--muted); }
+.doc-scroll { flex: 1; min-height: 0; overflow: auto; outline: 0; }
+.doc-body { max-width: 820px; margin: 0 auto; padding: 28px 32px 64px; user-select: text; }
+.md-editor.doc-body > * + * { margin-top: 0.85em; }
+.doc-body h1, .doc-body h2 { padding-bottom: 0.3em; border-bottom: 1px solid var(--line); }
+.md-editor.doc-body > * + :is(h1, h2, h3, h4, h5, h6) { margin-top: 1.5em; }
+.md-editor.doc-body li > p + p { margin-top: 0.6em; }
+.md-editor.doc-body li > pre { margin: 0.5em 0; }
+.md-editor.doc-body blockquote > * + * { margin-top: 0.6em; }
+/* 배지처럼 글줄 안에 놓이는 그림이 많아 편집기와 달리 줄을 바꾸지 않는다. */
+.doc-body img { display: inline-block; vertical-align: middle; border: 0; border-radius: 4px; }
+.doc-body summary { cursor: pointer; }
+.doc-body kbd { font-size: 0.8em; }
+
+.doc-table { overflow-x: auto; }
+.doc-body table { border-collapse: collapse; }
+.doc-body :is(th, td) { padding: 6px 12px; border: 1px solid var(--line-2); text-align: left; vertical-align: top; }
+.doc-body :is(th, td)[align="center"] { text-align: center; }
+.doc-body :is(th, td)[align="right"] { text-align: right; }
+.doc-body th { background: var(--bg-2); font-weight: 650; }
+
+.doc-body .doc-task { list-style: none; }
+.doc-body .doc-task input {
+  appearance: none; width: 15px; height: 15px; margin: 0 7px 0 -22px; vertical-align: -2px;
+  border: 1.5px solid var(--muted); border-radius: 4px;
+}
+.doc-body .doc-task input:checked {
+  border-color: var(--accent);
+  background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%231a1207' stroke-width='2'%3E%3Cpath d='M2.5 6.2 5 8.7l4.5-5'/%3E%3C/svg%3E") center / 12px no-repeat;
+}
+
+.doc-blocked {
+  display: inline-block; padding: 2px 8px; border: 1px dashed var(--line-2); border-radius: 6px;
+  color: var(--muted); font-size: 12px;
+}

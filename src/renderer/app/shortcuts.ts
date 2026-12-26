@@ -5,6 +5,7 @@ import {
   copyCard,
   selectAllVisible,
 } from '../features/board/actions';
+import { editDoc, pickDoc, toggleDocSidebar } from '../features/docs/actions';
 import { commitDelete, openAny, softDelete } from '../features/items/actions';
 import {
   flushNoteSave,
@@ -37,7 +38,8 @@ const MODE_KEYS: Partial<Record<string, Seorap.Mode>> = {
   '2': 'notes',
   '3': 'calendar',
   '4': 'planner',
-  '5': 'vault',
+  '5': 'docs',
+  '6': 'vault',
 };
 
 function closeTopModal(): void {
@@ -126,6 +128,14 @@ function onKeyDown(e: KeyboardEvent): void {
     e.preventDefault();
     toggleNoteSidebar();
     return;
+  }
+  if (mod && ui.mode === 'docs') {
+    const run = { '\\': toggleDocSidebar, o: pickDoc, e: editDoc }[key];
+    if (run) {
+      e.preventDefault();
+      if (!e.repeat) run();
+      return;
+    }
   }
   if (mod && key === 'f') {
     e.preventDefault();

@@ -23,6 +23,21 @@ export const IconNotes = (p: IconProps) => (
     <path d="M8 12h8M8 16h6" />
   </Svg>
 );
+export const IconDocs = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 6c-2-1.6-4.6-2-8-2v14c3.4 0 6 .4 8 2 2-1.6 4.6-2 8-2V4c-3.4 0-6 .4-8 2zM12 6v14" />
+  </Svg>
+);
+export const IconFolder = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3.5 6.5a1.5 1.5 0 0 1 1.5-1.5h4.5l2 2.5H19a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z" />
+  </Svg>
+);
+export const IconOpenDoc = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M13 3H6v18h12V8zM13 3v5h5M12 17.5v-6M9.5 14 12 11.5l2.5 2.5" />
+  </Svg>
+);
 export const IconCalendar = (p: IconProps) => (
   <Svg {...p}>
     <rect x="3.5" y="5" width="17" height="15.5" rx="2" />

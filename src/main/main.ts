@@ -20,6 +20,8 @@ import {
 import { dayOf, eventStart, isBar } from '../shared/plan';
 import { tightenMarkdown } from '../shared/tight-markdown';
 import * as cb from './clipboard';
+import { docFromArgv, isDoc } from './doc-path';
+import { DOC_SCHEME, Docs, openInEditor } from './docs';
 import { currentLanguage, setLanguage, t } from './i18n';
 import { Planner } from './planner';
 import { type Pending, Reminders } from './reminders';
@@ -74,6 +76,7 @@ let tidied = false;
 let copiedSecret: string | null = null;
 let shortcutErrors: Partial<Record<Seorap.ShortcutKey, string>> = {};
 let updates: UpdateFlow | null = null;
+let docs: Docs | null = null;
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null;
@@ -86,7 +89,12 @@ function errMsg(err: unknown): string {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => showWindow());
+  app.on('second-instance', (_e, argv, cwd) => {
+    // 탐색기에서 .md 를 열면 문서 화면으로 간다.
+    const file = docFromArgv(argv, cwd);
+    if (file) showDoc(file);
+    showWindow();
+  });
 }
 
 protocol.registerSchemesAsPrivileged([
@@ -99,6 +107,7 @@ protocol.registerSchemesAsPrivileged([
       stream: true,
     },
   },
+  { scheme: DOC_SCHEME, privileges: { standard: true, secure: true } },
 ]);
 
 // 이름이 Scrapbox 였던 시절의 설정·데이터 폴더가 있으면 한 번만 옮겨온다.
@@ -148,7 +157,18 @@ void app.whenReady().then(() => {
   vault.onLock(onVaultLocked);
 
   updates = new UpdateFlow(createEngine(), onUpdateChanged);
+  docs = new Docs({
+    send: (state) => send('docs:changed', state),
+    saved: () => settings.data.docs,
+    save: (patch) => settings.set({ docs: patch }),
+  });
   registerProtocol();
+  // 꺼져 있던 서랍을 .md 로 켰으면 문서 화면으로 시작한다. 화면은 lastMode 를 읽어 연다.
+  const doc = docFromArgv(process.argv, process.cwd());
+  if (doc) {
+    settings.set({ lastMode: 'docs' });
+    void docs.open(doc);
+  }
   const mainWin = createWindow();
   toastWin = createToast();
   createTray();
@@ -174,7 +194,7 @@ void app.whenReady().then(() => {
     setInterval(() => void autoCheckUpdate(), 6 * 60 * 60 * 1000);
   }
 
-  if (!START_HIDDEN) showWindow();
+  if (!START_HIDDEN || doc) showWindow();
 
   const debugScript = process.env['SEORAP_DEBUG_SCRIPT'];
   if (debugScript) {
@@ -995,6 +1015,7 @@ function registerProtocol(): void {
     }
     return net.fetch(pathToFileURL(abs).toString());
   });
+  if (docs) protocol.handle(DOC_SCHEME, docs.image);
 }
 
 function serialize(item: Seorap.Item): Seorap.ClientItem {
@@ -1098,6 +1119,42 @@ function showContextMenu(ids: string[], inNote = false): void {
     click: () => sendAction('delete'),
   });
   Menu.buildFromTemplate(tpl).popup({ window: win });
+}
+
+// ---------- 문서 ----------
+/** 문서를 열고 화면을 문서로 옮긴다. 창을 띄우는 것은 부르는 쪽이 정한다. */
+function showDoc(file: string, item?: { title: string }): void {
+  void docs?.open(file, item);
+  send('docs:show', undefined);
+}
+
+function viewItem(id: string): void {
+  const item = store.get(id);
+  const p = store.absPath(item);
+  if (item && p && isDoc(p)) showDoc(p, { title: item.title });
+}
+
+/** "서랍에 넣기". 화면에 띄울 안내 문구를 돌려준다. */
+async function keepDoc(): Promise<string | null> {
+  const file = docs?.current();
+  if (!file) return null;
+  try {
+    const res = await store.addFile(file, { source: 'drop' });
+    return t(res?.duplicate ? 'flash.already_saved' : 'flash.saved');
+  } catch (err) {
+    return t('toast.save_failed', { e: errMsg(err) });
+  }
+}
+
+async function pickDoc(kind: 'openFile' | 'openDirectory'): Promise<void> {
+  if (!win) return;
+  const r = await dialog.showOpenDialog(win, {
+    properties: [kind, 'multiSelections'],
+    ...(kind === 'openFile'
+      ? { filters: [{ name: 'Markdown', extensions: ['md', 'markdown'] }] }
+      : {}),
+  });
+  if (!r.canceled) await docs?.add(r.filePaths);
 }
 
 function openItem(id: string): void {
@@ -1208,6 +1265,7 @@ handle('items:delete', (ids) => store.remove(ids));
 handle('items:reorder', (ids) => store.reorder(ids));
 handle('items:copy', (id) => copyItem(id));
 handle('items:open', (id) => openItem(id));
+handle('items:view', (id) => viewItem(id));
 handle('items:showInFolder', (id) => {
   const p = store.absPath(store.get(id));
   if (p) shell.showItemInFolder(p);
@@ -1319,6 +1377,25 @@ handle('planner:saveTask', (input) =>
 handle('planner:remove', (kind, id) =>
   changePlan(kind, id, () => planner.remove(kind, id)),
 );
+
+// 문서
+handle('docs:get', async () => (await docs?.state()) ?? null);
+handle('docs:refresh', () => docs?.refresh());
+handle('docs:open', async (file) => {
+  if (isDoc(file)) await docs?.open(file);
+});
+handle('docs:add', async (paths) => (await docs?.add(paths)) ?? false);
+handle('docs:remove', (target) => docs?.remove(target));
+handle('docs:toggle', (dir) => docs?.toggle(dir));
+handle('docs:pickFile', () => pickDoc('openFile'));
+handle('docs:pickFolder', () => pickDoc('openDirectory'));
+handle('docs:edit', async () => {
+  const file = docs?.current();
+  if (file) await openInEditor(file);
+});
+handle('docs:keep', () => keepDoc());
+handle('docs:allowRemote', () => docs?.allowRemote());
+handle('docs:link', async (href) => (await docs?.follow(href)) ?? null);
 
 // 설정
 handle('settings:get', () => ({

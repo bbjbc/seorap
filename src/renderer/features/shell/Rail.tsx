@@ -4,6 +4,7 @@ import {
   IconBoard,
   IconCalendar,
   IconClipboard,
+  IconDocs,
   IconDownload,
   IconNotes,
   IconPlanner,
@@ -41,6 +42,12 @@ const MODES = [
     Icon: IconPlanner,
     label: 'rail.planner',
     title: 'rail.planner_title',
+  },
+  {
+    mode: 'docs',
+    Icon: IconDocs,
+    label: 'rail.docs',
+    title: 'rail.docs_title',
   },
   {
     mode: 'vault',
